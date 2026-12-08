@@ -4,7 +4,7 @@ export const useUIStore = create((set, get) => ({
   sidebarOpen: false,
   globalSearchQuery: '',
   toasts: [],
-  isAppLoaded: false,
+  isAppLoaded: true,
   isNavigating: false,
 
   setAppLoaded: (isLoaded) => set({ isAppLoaded: isLoaded }),

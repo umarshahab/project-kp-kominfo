@@ -181,13 +181,29 @@ class DatasetProcessingPipelineTests(SimpleTestCase):
         self.assertEqual(cleaned["ruang_kelas_rusak_total"], 4)
         self.assertEqual(cleaned["tahun"], 2025)
 
-    def test_data_table_lists_status_pernikahan_and_excludes_infrastruktur(self):
-        from data_management.data_table_views import DataTableDatasetAPIView
+    def test_data_table_excludes_status_pernikahan_and_exposes_all_schemas(self):
+        from data_management.data_table_views import DATASETS, DataTableDatasetAPIView
 
         req = self._auth_get("/api/data/datasets/")
         resp = DataTableDatasetAPIView.as_view()(req)
         self.assertEqual(resp.status_code, 200)
         self.assertNotIn("Infrastruktur", resp.data["categories"])
         ds_map = {item["key"]: item for item in resp.data["datasets"]}
-        self.assertIn("status_pernikahan", ds_map)
-        self.assertEqual(ds_map["status_pernikahan"]["category"], "Kependudukan")
+        self.assertNotIn("status_pernikahan", ds_map)
+        self.assertIn("pendapatan_penduduk", ds_map)
+        self.assertIn("umur_penduduk", ds_map)
+        self.assertIn("pelayanan_kesehatan", ds_map)
+        self.assertIn("putus_sekolah", ds_map)
+        self.assertIn("tingkat_pendidikan", ds_map)
+        self.assertIn("sarana_kesejahteraan_sosial", ds_map)
+        self.assertIn("anak_lansia_terlantar", ds_map)
+        self.assertTrue(all(item["has_year"] for item in resp.data["datasets"]))
+
+        with patch("data_management.dataset_views.Wilayah.objects.order_by") as mock_wilayah:
+            mock_wilayah.return_value.values.return_value = []
+            schema_resp = dataset_views.DatasetSchemaAPIView.as_view()(
+                self._auth_get("/api/datasets/schema/")
+            )
+        self.assertEqual(schema_resp.status_code, 200)
+        schema_keys = {s["key"] for s in schema_resp.data["schemas"]}
+        self.assertEqual(schema_keys, set(DATASETS.keys()))

@@ -9,7 +9,7 @@ from django.http import JsonResponse
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 
-REGIONAL_DATA_CACHE_KEY = "dashboard:regional_data:v3"
+REGIONAL_DATA_CACHE_KEY = "dashboard:regional_data:v4"
 REGIONAL_DATA_CACHE_TTL = 60
 
 
@@ -28,9 +28,20 @@ def number(value):
     return float(value or 0)
 
 
-def get_regional_data():
+def _parse_year_param(tahun=None):
+    """Mengembalikan integer tahun yang valid jika diberikan, atau None untuk tahun terbaru."""
+    if tahun is not None and str(tahun).strip() != "":
+        try:
+            return int(str(tahun).strip())
+        except (TypeError, ValueError):
+            return None
+    return None
+
+
+def get_regional_data(tahun=None):
     """
-    Mengambil agregat lintas sektor per kecamatan (7 kecamatan) dalam satu query CTE:
+    Mengambil agregat lintas sektor per kecamatan (7 kecamatan) dalam satu query CTE
+    untuk tahun tertentu (default: tahun terbaru yang tersedia):
     - Kependudukan (penduduk_jenis_kelamin)
     - Bantuan Sosial (bantuan_sosial)
     - Disabilitas (disabilitas)
@@ -39,19 +50,28 @@ def get_regional_data():
     - Fasilitas Kesehatan & Imunisasi (fasilitas_kesehatan + imunisasi)
     Sekaligus mengurutkan peringkat wilayah berdasarkan rasio penerima BANSOS.
     """
+    parsed_year = _parse_year_param(tahun)
+    cache_key = f"{REGIONAL_DATA_CACHE_KEY}:{parsed_year if parsed_year is not None else 'latest'}"
 
-    cached = cache.get(REGIONAL_DATA_CACHE_KEY)
+    cached = cache.get(cache_key)
     if cached is not None:
         return cached
 
     rows = fetch_all("""
-        WITH pop AS (
+        WITH target AS (
+            SELECT COALESCE(
+                %s::integer,
+                COALESCE((SELECT MAX(tahun) FROM penduduk_jenis_kelamin), 2026)
+            ) AS yr
+        ),
+        pop AS (
             SELECT
                 kode_wilayah,
                 COALESCE(SUM(jumlah), 0) AS penduduk,
                 COALESCE(SUM(laki_laki), 0) AS laki_laki,
                 COALESCE(SUM(perempuan), 0) AS perempuan
-            FROM penduduk_jenis_kelamin
+            FROM penduduk_jenis_kelamin, target
+            WHERE tahun = target.yr
             GROUP BY kode_wilayah
         ),
         bansos AS (
@@ -60,14 +80,16 @@ def get_regional_data():
                 COALESCE(SUM(jumlah_pbi_jk), 0) AS pbi_jk,
                 COALESCE(SUM(jumlah_bansos_pkh), 0) AS pkh,
                 COALESCE(SUM(jumlah_bansos_sembako), 0) AS sembako
-            FROM bantuan_sosial
+            FROM bantuan_sosial, target
+            WHERE tahun = target.yr
             GROUP BY kode_wilayah
         ),
         disab AS (
             SELECT
                 kode_wilayah,
                 COALESCE(SUM(grand_total), 0) AS disabilitas
-            FROM disabilitas
+            FROM disabilitas, target
+            WHERE tahun = target.yr
             GROUP BY kode_wilayah
         ),
         kerja AS (
@@ -76,7 +98,8 @@ def get_regional_data():
                 COALESCE(SUM(jumlah), 0) AS tenaga_kerja_total,
                 COALESCE(SUM(CASE WHEN kategori_pekerjaan = 'Belum/Tidak Bekerja' THEN jumlah ELSE 0 END), 0) AS belum_bekerja,
                 COALESCE(SUM(CASE WHEN kategori_pekerjaan NOT IN ('Belum/Tidak Bekerja', 'Pelajar/Mahasiswa', 'Pensiunan') THEN jumlah ELSE 0 END), 0) AS bekerja
-            FROM pekerjaan_penduduk
+            FROM pekerjaan_penduduk, target
+            WHERE tahun = target.yr
             GROUP BY kode_wilayah
         ),
         health AS (
@@ -88,14 +111,16 @@ def get_regional_data():
                 COALESCE(SUM(puskesmas_non_rawat_inap), 0) AS puskesmas_non_rawat_inap,
                 COALESCE(SUM(klinik_pratama), 0) AS klinik_pratama,
                 COALESCE(SUM(posyandu), 0) AS posyandu
-            FROM fasilitas_kesehatan
+            FROM fasilitas_kesehatan, target
+            WHERE tahun = target.yr
             GROUP BY kode_wilayah
         ),
         imun AS (
             SELECT
                 kode_wilayah,
                 COALESCE(SUM(total_bayi_terimunisasi), 0) AS total_bayi_terimunisasi
-            FROM imunisasi
+            FROM imunisasi, target
+            WHERE tahun = target.yr
             GROUP BY kode_wilayah
         ),
         school AS (
@@ -104,8 +129,9 @@ def get_regional_data():
                 COUNT(*) AS jumlah_sekolah,
                 COUNT(*) FILTER (WHERE UPPER(TRIM(jenjang_pendidikan)) IN ('SD', 'SMP')) AS jumlah_sekolah_sd_smp,
                 COALESCE(SUM(peserta_didik), 0) AS peserta_didik
-            FROM sekolah
+            FROM sekolah, target
             WHERE kode_wilayah IS NOT NULL
+              AND tahun = target.yr
             GROUP BY LEFT(kode_wilayah, 6)
         ),
         kerusakan AS (
@@ -118,8 +144,11 @@ def get_regional_data():
                     + COALESCE(k.ruang_kelas_rusak_berat, 0)
                 ), 0) AS ruang_rusak
             FROM kerusakan_sarana_pendidikan k
-            INNER JOIN sekolah s ON TRIM(s.npsn) = TRIM(k.npsn)
-            WHERE k.tahun = 2025
+            CROSS JOIN target
+            INNER JOIN sekolah s
+                ON TRIM(s.npsn) = TRIM(k.npsn)
+               AND s.tahun = k.tahun
+            WHERE k.tahun = target.yr
               AND UPPER(TRIM(s.jenjang_pendidikan)) IN ('SD', 'SMP')
             GROUP BY LEFT(s.kode_wilayah, 6)
         )
@@ -159,7 +188,7 @@ def get_regional_data():
         LEFT JOIN kerusakan ON kerusakan.kode_kecamatan = w.kode_wilayah
         WHERE w.tingkat_wilayah = 'KECAMATAN'
         ORDER BY w.nama_wilayah
-    """)
+    """, [parsed_year])
 
     result = []
 
@@ -241,7 +270,7 @@ def get_regional_data():
             else:
                 row["kategori"] = "Rendah"
 
-    cache.set(REGIONAL_DATA_CACHE_KEY, result, REGIONAL_DATA_CACHE_TTL)
+    cache.set(cache_key, result, REGIONAL_DATA_CACHE_TTL)
 
     return result
 
@@ -273,7 +302,8 @@ def pearson_correlation(x_values, y_values):
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def dashboard_summary(request):
-    data = get_regional_data()
+    tahun = request.GET.get("tahun")
+    data = get_regional_data(tahun=tahun)
 
     total_penduduk = sum(row["penduduk"] for row in data)
     total_pbi = sum(row["pbi_jk"] for row in data)
@@ -352,13 +382,17 @@ def dashboard_summary(request):
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def dashboard_trend(request):
-    data = get_regional_data()
+    parsed_year = _parse_year_param(request.GET.get("tahun"))
+    data = get_regional_data(tahun=parsed_year)
     pop_rows = fetch_all("""
         SELECT
-            COALESCE(SUM(jumlah_202302), 0) AS penduduk_202302,
-            COALESCE(SUM(jumlah_202401), 0) AS penduduk_202401
-        FROM pertumbuhan_penduduk
-    """)
+            COALESCE(SUM(p.jumlah_202302), 0) AS penduduk_202302,
+            COALESCE(SUM(p.jumlah_202401), 0) AS penduduk_202401
+        FROM pertumbuhan_penduduk p
+        INNER JOIN wilayah w ON w.kode_wilayah = p.kode_wilayah
+        WHERE w.tingkat_wilayah = 'KELURAHAN'
+          AND p.tahun = COALESCE(%s::integer, (SELECT MAX(tahun) FROM pertumbuhan_penduduk))
+    """, [parsed_year])
     pop_row = pop_rows[0] if pop_rows else {}
     total_2023 = number(pop_row.get("penduduk_202302"))
     total_2024 = number(pop_row.get("penduduk_202401"))
@@ -534,9 +568,11 @@ def dashboard_recommendations(request):
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def dashboard_map(request):
-    data = get_regional_data()
+    parsed_year = _parse_year_param(request.GET.get("tahun"))
+    data = get_regional_data(tahun=parsed_year)
 
     return JsonResponse({
+        "tahun": parsed_year or 2026,
         "wilayah": data,
         "indikator": "rasio_penerima_bansos",
         "keterangan": (
@@ -546,7 +582,7 @@ def dashboard_map(request):
     })
 
 
-GEO_CACHE_KEY = "dashboard:geo_kecamatan:v2"
+GEO_CACHE_KEY = "dashboard:geo_kecamatan:v3"
 
 
 @api_view(["GET"])

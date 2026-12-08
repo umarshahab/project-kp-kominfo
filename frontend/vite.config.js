@@ -16,12 +16,15 @@ export default defineConfig(({ mode }) => {
       },
     },
     build: {
+      target: 'es2020',
+      cssMinify: true,
       rollupOptions: {
         output: {
           manualChunks: {
             'react-vendor': ['react', 'react-dom', 'react-router-dom'],
             'query-vendor': ['@tanstack/react-query', 'zustand', 'axios'],
             'charts-vendor': ['chart.js', 'react-chartjs-2'],
+            'map-vendor': ['leaflet', 'react-leaflet'],
             'icons-vendor': ['lucide-react'],
           },
         },
@@ -32,8 +35,19 @@ export default defineConfig(({ mode }) => {
       host: true,
       proxy: {
         '/api': {
-          target: 'http://localhost:8000',
-          changeOrigin: true,
+          target: 'http://127.0.0.1:8000',
+          changeOrigin: false,
+          secure: false,
+        },
+      },
+    },
+    preview: {
+      port: 4173,
+      host: true,
+      proxy: {
+        '/api': {
+          target: 'http://127.0.0.1:8000',
+          changeOrigin: false,
           secure: false,
         },
       },

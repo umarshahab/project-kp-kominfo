@@ -28,7 +28,7 @@ from .views import get_regional_data
 
 logger = logging.getLogger(__name__)
 
-INSIGHT_CACHE_KEY = "dashboard:insights:kmeans_d_k2:v4"
+INSIGHT_CACHE_KEY = "dashboard:insights:kmeans_d_k2:v5"
 INSIGHT_CACHE_TTL = 60
 
 INDIKATOR_INSIGHT = {
@@ -283,10 +283,14 @@ def _ambil_ringkasan_kependudukan():
             for row in grouped.itertuples(index=False)
         ]
 
+        tahun_akhir = int(pd.to_numeric(df["tahun"], errors="coerce").dropna().max()) if "tahun" in df.columns and df["tahun"].notna().any() else 2026
+        tahun_awal = tahun_akhir - 1
+
         return {
             "tersedia": True,
-            "periode_awal": "Februari 2023",
-            "periode_akhir": "Januari 2024",
+            "tahun": tahun_akhir,
+            "periode_awal": str(tahun_awal),
+            "periode_akhir": str(tahun_akhir),
             "total_202302": total_2023,
             "total_202401": total_2024,
             "selisih": selisih,

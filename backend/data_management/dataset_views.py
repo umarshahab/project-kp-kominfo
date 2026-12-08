@@ -46,26 +46,43 @@ class DatasetProcessingPermission(BasePermission):
 # Spesifikasi kolom & kunci upsert setiap dataset yang dipetakan ke tabel Postgres.
 DATASET_INPUT_SPECS = {
     "bantuan_sosial": {
-        "key_fields": ["kode_wilayah"],
+        "key_fields": ["kode_wilayah", "tahun"],
         "required_fields": ["kode_wilayah"],
         "text_fields": ["kode_wilayah"],
         "decimal_fields": [],
-        "wilayah_levels": ["KELURAHAN", "KECAMATAN"],
+        "wilayah_levels": ["KELURAHAN", "KECAMATAN", "KOTA"],
         "default_wilayah_level": "KELURAHAN",
         "manual_fields": [
+            "tahun",
             "jumlah_pbi_jk",
             "jumlah_bansos_pkh",
             "jumlah_bansos_sembako",
+            "kemiskinan",
         ],
     },
-    "disabilitas": {
-        "key_fields": ["kode_wilayah"],
+    "pendapatan_penduduk": {
+        "key_fields": ["kode_wilayah", "tahun"],
         "required_fields": ["kode_wilayah"],
         "text_fields": ["kode_wilayah"],
         "decimal_fields": [],
-        "wilayah_levels": ["KELURAHAN", "KECAMATAN"],
+        "wilayah_levels": ["KELURAHAN", "KECAMATAN", "KOTA"],
         "default_wilayah_level": "KELURAHAN",
         "manual_fields": [
+            "tahun",
+            "jumlah_penduduk",
+            "pendapatan_bulan",
+            "pengeluaran_bulan",
+        ],
+    },
+    "disabilitas": {
+        "key_fields": ["kode_wilayah", "tahun"],
+        "required_fields": ["kode_wilayah"],
+        "text_fields": ["kode_wilayah"],
+        "decimal_fields": [],
+        "wilayah_levels": ["KELURAHAN", "KECAMATAN", "KOTA"],
+        "default_wilayah_level": "KELURAHAN",
+        "manual_fields": [
+            "tahun",
             "disabilitas_fisik",
             "disabilitas_ganda_multi",
             "disabilitas_intelektual",
@@ -76,21 +93,59 @@ DATASET_INPUT_SPECS = {
             "grand_total",
         ],
     },
-    "penduduk_jenis_kelamin": {
-        "key_fields": ["kode_wilayah"],
+    "sarana_kesejahteraan_sosial": {
+        "key_fields": ["kode_wilayah", "tahun"],
+        "required_fields": ["kode_wilayah"],
+        "text_fields": ["kode_wilayah"],
+        "decimal_fields": [],
+        "wilayah_levels": ["KELURAHAN", "KECAMATAN", "KOTA"],
+        "default_wilayah_level": "KECAMATAN",
+        "manual_fields": [
+            "tahun",
+            "jumlah_panti_asuhan",
+            "jumlah_panti_lansia",
+            "jumlah_panti_rehabilitasi",
+            "jumlah_lembaga_kesejahteraan_sosial",
+            "jumlah_pekerja_sosial",
+            "jumlah_relawan_sosial",
+        ],
+    },
+    "anak_lansia_terlantar": {
+        "key_fields": ["kode_wilayah", "tahun"],
         "required_fields": ["kode_wilayah"],
         "text_fields": ["kode_wilayah"],
         "decimal_fields": [],
         "wilayah_levels": ["KELURAHAN", "KECAMATAN", "KOTA"],
         "default_wilayah_level": "KELURAHAN",
         "manual_fields": [
+            "tahun",
+            "anak_terlantar",
+            "anak_terlantar_terlayani",
+            "anak_terlantar_belum_terlayani",
+            "lansia_terlantar",
+            "lansia_terlantar_terlayani",
+            "lansia_terlantar_belum_terlayani",
+            "total_terlantar",
+            "total_terlayani",
+            "total_belum_terlayani",
+        ],
+    },
+    "penduduk_jenis_kelamin": {
+        "key_fields": ["kode_wilayah", "tahun"],
+        "required_fields": ["kode_wilayah"],
+        "text_fields": ["kode_wilayah"],
+        "decimal_fields": [],
+        "wilayah_levels": ["KELURAHAN", "KECAMATAN", "KOTA"],
+        "default_wilayah_level": "KELURAHAN",
+        "manual_fields": [
+            "tahun",
             "laki_laki",
             "perempuan",
             "jumlah",
         ],
     },
     "pertumbuhan_penduduk": {
-        "key_fields": ["kode_wilayah"],
+        "key_fields": ["kode_wilayah", "tahun"],
         "required_fields": ["kode_wilayah"],
         "text_fields": ["kode_wilayah"],
         "decimal_fields": [
@@ -101,6 +156,7 @@ DATASET_INPUT_SPECS = {
         "wilayah_levels": ["KELURAHAN", "KECAMATAN", "KOTA"],
         "default_wilayah_level": "KELURAHAN",
         "manual_fields": [
+            "tahun",
             "laki_laki_202302",
             "perempuan_202302",
             "jumlah_202302",
@@ -127,27 +183,44 @@ DATASET_INPUT_SPECS = {
             "jumlah",
         ],
     },
+    "umur_penduduk": {
+        "key_fields": ["kode_wilayah", "tahun", "kelompok_umur"],
+        "required_fields": ["kode_wilayah", "tahun", "kelompok_umur"],
+        "text_fields": ["kode_wilayah", "kelompok_umur"],
+        "decimal_fields": [],
+        "wilayah_levels": ["KELURAHAN", "KECAMATAN", "KOTA"],
+        "default_wilayah_level": "KELURAHAN",
+        "manual_fields": [
+            "tahun",
+            "kelompok_umur",
+            "laki_laki",
+            "perempuan",
+            "jumlah",
+        ],
+    },
     "imunisasi": {
-        "key_fields": ["kode_wilayah"],
+        "key_fields": ["kode_wilayah", "tahun"],
         "required_fields": ["kode_wilayah"],
         "text_fields": ["kode_wilayah"],
         "decimal_fields": [],
         "wilayah_levels": ["KECAMATAN", "KOTA"],
         "default_wilayah_level": "KECAMATAN",
         "manual_fields": [
+            "tahun",
             "imunisasi_laki_laki",
             "imunisasi_perempuan",
             "total_bayi_terimunisasi",
         ],
     },
     "fasilitas_kesehatan": {
-        "key_fields": ["kode_wilayah"],
+        "key_fields": ["kode_wilayah", "tahun"],
         "required_fields": ["kode_wilayah"],
         "text_fields": ["kode_wilayah"],
         "decimal_fields": [],
-        "wilayah_levels": ["KECAMATAN", "KOTA"],
+        "wilayah_levels": ["KELURAHAN", "KECAMATAN", "KOTA"],
         "default_wilayah_level": "KECAMATAN",
         "manual_fields": [
+            "tahun",
             "rumah_sakit_umum",
             "rumah_sakit_khusus",
             "puskesmas_rawat_inap",
@@ -156,14 +229,37 @@ DATASET_INPUT_SPECS = {
             "posyandu",
         ],
     },
+    "pelayanan_kesehatan": {
+        "key_fields": ["kode_wilayah", "tahun"],
+        "required_fields": ["kode_wilayah"],
+        "text_fields": ["kode_wilayah"],
+        "decimal_fields": [],
+        "wilayah_levels": ["KELURAHAN", "KECAMATAN", "KOTA"],
+        "default_wilayah_level": "KELURAHAN",
+        "manual_fields": [
+            "tahun",
+            "jumlah_penduduk",
+            "jumlah_balita",
+            "balita_terlayani",
+            "jumlah_ibu_hamil",
+            "ibu_hamil_anc6",
+            "jumlah_lansia",
+            "lansia_terlayani",
+            "penduduk_skrining",
+            "rawat_jalan",
+            "rawat_inap",
+            "peserta_jkn_aktif",
+        ],
+    },
     "penyakit": {
-        "key_fields": ["kode_wilayah", "nama_penyakit"],
+        "key_fields": ["kode_wilayah", "tahun", "nama_penyakit"],
         "required_fields": ["kode_wilayah", "nama_penyakit"],
         "text_fields": ["kode_wilayah", "nama_penyakit"],
         "decimal_fields": [],
         "wilayah_levels": ["KOTA", "KECAMATAN"],
         "default_wilayah_level": "KOTA",
         "manual_fields": [
+            "tahun",
             "nama_penyakit",
             "jumlah_laki_laki",
             "jumlah_perempuan",
@@ -171,7 +267,7 @@ DATASET_INPUT_SPECS = {
         ],
     },
     "sekolah": {
-        "key_fields": ["npsn"],
+        "key_fields": ["npsn", "tahun"],
         "required_fields": [
             "npsn",
             "nama_satuan_pendidikan",
@@ -188,13 +284,16 @@ DATASET_INPUT_SPECS = {
         ],
         "decimal_fields": [],
         "wilayah_levels": ["KELURAHAN", "KECAMATAN"],
-        "default_wilayah_level": "KELURAHAN",
+        "default_wilayah_level": "KECAMATAN",
         "manual_fields": [
+            "tahun",
             "npsn",
             "nama_satuan_pendidikan",
             "bentuk_pendidikan",
             "status_sekolah",
             "jenjang_pendidikan",
+            "peserta_didik_laki_laki",
+            "peserta_didik_perempuan",
             "peserta_didik",
         ],
     },
@@ -239,6 +338,50 @@ DATASET_INPUT_SPECS = {
             "ruang_tu_rusak_sedang",
             "ruang_tu_rusak_berat",
             "data_toilet",
+        ],
+    },
+    "putus_sekolah": {
+        "key_fields": ["kode_wilayah", "tahun"],
+        "required_fields": ["kode_wilayah"],
+        "text_fields": ["kode_wilayah"],
+        "decimal_fields": [],
+        "wilayah_levels": ["KELURAHAN", "KECAMATAN", "KOTA"],
+        "default_wilayah_level": "KELURAHAN",
+        "manual_fields": [
+            "tahun",
+            "siswa_awal_sd",
+            "putus_sekolah_sd",
+            "siswa_awal_smp",
+            "putus_sekolah_smp",
+            "siswa_awal_sma",
+            "putus_sekolah_sma",
+            "siswa_awal_smk",
+            "putus_sekolah_smk",
+            "total_putus_sekolah",
+            "penduduk_usia_7_18",
+            "anak_tidak_sekolah",
+        ],
+    },
+    "tingkat_pendidikan": {
+        "key_fields": ["kode_wilayah", "tahun"],
+        "required_fields": ["kode_wilayah"],
+        "text_fields": ["kode_wilayah"],
+        "decimal_fields": [],
+        "wilayah_levels": ["KELURAHAN", "KECAMATAN", "KOTA"],
+        "default_wilayah_level": "KELURAHAN",
+        "manual_fields": [
+            "tahun",
+            "penduduk_usia_15_plus",
+            "tidak_belum_sekolah",
+            "belum_tamat_sd",
+            "tamat_sd",
+            "tamat_smp",
+            "tamat_sma_smk",
+            "diploma_i_ii",
+            "diploma_iii",
+            "diploma_iv_s1",
+            "s2",
+            "s3",
         ],
     },
 }
@@ -329,6 +472,31 @@ def _compute_derived_fields(dataset_key, record):
         record["jumlah"] = (record.get("laki_laki") or 0) + (record.get("perempuan") or 0)
     elif dataset_key == "pekerjaan_penduduk" and record.get("jumlah") is None:
         record["jumlah"] = (record.get("jumlah_laki_laki") or 0) + (record.get("jumlah_perempuan") or 0)
+    elif dataset_key == "umur_penduduk" and record.get("jumlah") is None:
+        record["jumlah"] = (record.get("laki_laki") or 0) + (record.get("perempuan") or 0)
+    elif dataset_key == "sekolah" and record.get("peserta_didik") is None:
+        record["peserta_didik"] = (
+            (record.get("peserta_didik_laki_laki") or 0)
+            + (record.get("peserta_didik_perempuan") or 0)
+        )
+    elif dataset_key == "putus_sekolah" and record.get("total_putus_sekolah") is None:
+        record["total_putus_sekolah"] = (
+            (record.get("putus_sekolah_sd") or 0)
+            + (record.get("putus_sekolah_smp") or 0)
+            + (record.get("putus_sekolah_sma") or 0)
+            + (record.get("putus_sekolah_smk") or 0)
+        )
+    elif dataset_key == "anak_lansia_terlantar":
+        if record.get("anak_terlantar") is None:
+            record["anak_terlantar"] = (record.get("anak_terlantar_terlayani") or 0) + (record.get("anak_terlantar_belum_terlayani") or 0)
+        if record.get("lansia_terlantar") is None:
+            record["lansia_terlantar"] = (record.get("lansia_terlantar_terlayani") or 0) + (record.get("lansia_terlantar_belum_terlayani") or 0)
+        if record.get("total_terlantar") is None:
+            record["total_terlantar"] = (record.get("anak_terlantar") or 0) + (record.get("lansia_terlantar") or 0)
+        if record.get("total_terlayani") is None:
+            record["total_terlayani"] = (record.get("anak_terlantar_terlayani") or 0) + (record.get("lansia_terlantar_terlayani") or 0)
+        if record.get("total_belum_terlayani") is None:
+            record["total_belum_terlayani"] = (record.get("anak_terlantar_belum_terlayani") or 0) + (record.get("lansia_terlantar_belum_terlayani") or 0)
     elif dataset_key == "pertumbuhan_penduduk":
         if record.get("jumlah_202302") is None:
             record["jumlah_202302"] = (
@@ -420,12 +588,19 @@ def _normalize_and_validate_row(dataset_key, raw_row, valid_wilayah_codes):
                 "jumlah_202401",
                 "total_bayi_terimunisasi",
                 "total_kasus",
+                "peserta_didik",
+                "total_putus_sekolah",
+                "total_terlantar",
+                "total_terlayani",
+                "total_belum_terlayani",
                 "ruang_kelas_rusak_total",
                 "ruang_perpus_rusak_total",
                 "ruang_guru_rusak_total",
                 "ruang_tu_rusak_total",
             }
-            if is_total_auto and (raw_val is None or str(raw_val).strip() == ""):
+            if col == "tahun" and (raw_val is None or str(raw_val).strip() == ""):
+                cleaned[col] = 2026
+            elif is_total_auto and (raw_val is None or str(raw_val).strip() == ""):
                 cleaned[col] = None
             elif col in spec["required_fields"]:
                 cleaned[col] = _to_int(raw_val, field_name=col, allow_blank=False)
@@ -461,9 +636,10 @@ def _upsert_rows_into_db(dataset_key, rows):
 
                 if dataset_key == "kerusakan_sarana_pendidikan":
                     npsn = row["npsn"]
+                    row_tahun = row.get("tahun") or 2026
                     cursor.execute(
-                        'SELECT 1 FROM public."sekolah" WHERE TRIM(npsn) = %s LIMIT 1',
-                        [npsn],
+                        'SELECT 1 FROM public."sekolah" WHERE TRIM(npsn) = %s AND tahun = %s LIMIT 1',
+                        [npsn, row_tahun],
                     )
                     if cursor.fetchone() is None:
                         bentuk = row.get("bentuk_pendidikan") or "SD"
@@ -471,11 +647,12 @@ def _upsert_rows_into_db(dataset_key, rows):
                         cursor.execute(
                             """
                             INSERT INTO public."sekolah"
-                                (npsn, nama_satuan_pendidikan, bentuk_pendidikan, status_sekolah, kode_wilayah, jenjang_pendidikan, peserta_didik)
-                            VALUES (%s, %s, %s, %s, %s, %s, %s)
+                                (npsn, tahun, nama_satuan_pendidikan, bentuk_pendidikan, status_sekolah, kode_wilayah, jenjang_pendidikan, peserta_didik)
+                            VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
                             """,
                             [
                                 npsn,
+                                row_tahun,
                                 row["nama_satuan_pendidikan"],
                                 bentuk,
                                 row.get("status_sekolah") or "NEGERI",

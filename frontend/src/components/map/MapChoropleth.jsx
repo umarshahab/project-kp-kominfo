@@ -93,7 +93,7 @@ function getColor(kategori, prioritas) {
 export function MapChoropleth({
   geojson,
   wilayahData = [],
-  selectedYear = '2025',
+  selectedYear = '2026',
   height = '480px',
   selectedId = null,
   selectedIndicators = ALL_MAP_INDICATOR_KEYS,
@@ -429,6 +429,7 @@ export function MapChoropleth({
       <MapContainer
         center={dumaiCenter}
         zoom={11}
+        preferCanvas={true}
         scrollWheelZoom={false}
         style={{ height: '100%', width: '100%' }}
         className="w-full h-full z-10"

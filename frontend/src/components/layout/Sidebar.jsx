@@ -67,7 +67,7 @@ export function Sidebar() {
           label: 'Analisis Data',
           path: '/analisis-data',
           icon: BarChart2,
-          roles: ['admin', 'operator'],
+          roles: ['admin', 'operator', 'viewer'],
         },
         {
           label: 'Data Table',

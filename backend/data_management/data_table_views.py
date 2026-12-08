@@ -27,13 +27,16 @@ DATASETS = {
         "category": "Pendidikan",
         "label": "Data Sekolah",
         "table": "sekolah",
-        "has_year": False,
+        "has_year": True,
         "fields": [
+            "tahun",
             "npsn",
             "nama_satuan_pendidikan",
             "bentuk_pendidikan",
             "status_sekolah",
             "jenjang_pendidikan",
+            "peserta_didik_laki_laki",
+            "peserta_didik_perempuan",
             "peserta_didik",
         ],
     },
@@ -71,12 +74,53 @@ DATASETS = {
             "data_toilet",
         ],
     },
+    "putus_sekolah": {
+        "category": "Pendidikan",
+        "label": "Anak Putus & Tidak Sekolah",
+        "table": "putus_sekolah",
+        "has_year": True,
+        "fields": [
+            "tahun",
+            "siswa_awal_sd",
+            "putus_sekolah_sd",
+            "siswa_awal_smp",
+            "putus_sekolah_smp",
+            "siswa_awal_sma",
+            "putus_sekolah_sma",
+            "siswa_awal_smk",
+            "putus_sekolah_smk",
+            "total_putus_sekolah",
+            "penduduk_usia_7_18",
+            "anak_tidak_sekolah",
+        ],
+    },
+    "tingkat_pendidikan": {
+        "category": "Pendidikan",
+        "label": "Tingkat Pendidikan Penduduk",
+        "table": "tingkat_pendidikan",
+        "has_year": True,
+        "fields": [
+            "tahun",
+            "penduduk_usia_15_plus",
+            "tidak_belum_sekolah",
+            "belum_tamat_sd",
+            "tamat_sd",
+            "tamat_smp",
+            "tamat_sma_smk",
+            "diploma_i_ii",
+            "diploma_iii",
+            "diploma_iv_s1",
+            "s2",
+            "s3",
+        ],
+    },
     "fasilitas_kesehatan": {
         "category": "Kesehatan",
         "label": "Fasilitas Kesehatan",
         "table": "fasilitas_kesehatan",
-        "has_year": False,
+        "has_year": True,
         "fields": [
+            "tahun",
             "rumah_sakit_umum",
             "rumah_sakit_khusus",
             "puskesmas_rawat_inap",
@@ -89,19 +133,41 @@ DATASETS = {
         "category": "Kesehatan",
         "label": "Data Imunisasi",
         "table": "imunisasi",
-        "has_year": False,
+        "has_year": True,
         "fields": [
+            "tahun",
             "imunisasi_laki_laki",
             "imunisasi_perempuan",
             "total_bayi_terimunisasi",
+        ],
+    },
+    "pelayanan_kesehatan": {
+        "category": "Kesehatan",
+        "label": "Pelayanan Kesehatan",
+        "table": "pelayanan_kesehatan",
+        "has_year": True,
+        "fields": [
+            "tahun",
+            "jumlah_penduduk",
+            "jumlah_balita",
+            "balita_terlayani",
+            "jumlah_ibu_hamil",
+            "ibu_hamil_anc6",
+            "jumlah_lansia",
+            "lansia_terlayani",
+            "penduduk_skrining",
+            "rawat_jalan",
+            "rawat_inap",
+            "peserta_jkn_aktif",
         ],
     },
     "penyakit": {
         "category": "Kesehatan",
         "label": "Data Penyakit",
         "table": "penyakit",
-        "has_year": False,
+        "has_year": True,
         "fields": [
+            "tahun",
             "nama_penyakit",
             "jumlah_laki_laki",
             "jumlah_perempuan",
@@ -110,21 +176,24 @@ DATASETS = {
     },
     "bantuan_sosial": {
         "category": "Sosial",
-        "label": "Bantuan Sosial",
+        "label": "Bantuan Sosial & Kemiskinan",
         "table": "bantuan_sosial",
-        "has_year": False,
+        "has_year": True,
         "fields": [
+            "tahun",
             "jumlah_pbi_jk",
             "jumlah_bansos_pkh",
             "jumlah_bansos_sembako",
+            "kemiskinan",
         ],
     },
     "disabilitas": {
         "category": "Sosial",
         "label": "Data Disabilitas",
         "table": "disabilitas",
-        "has_year": False,
+        "has_year": True,
         "fields": [
+            "tahun",
             "disabilitas_fisik",
             "disabilitas_ganda_multi",
             "disabilitas_intelektual",
@@ -135,12 +204,58 @@ DATASETS = {
             "grand_total",
         ],
     },
+    "sarana_kesejahteraan_sosial": {
+        "category": "Sosial",
+        "label": "Sarana Kesejahteraan Sosial",
+        "table": "sarana_kesejahteraan_sosial",
+        "has_year": True,
+        "fields": [
+            "tahun",
+            "jumlah_panti_asuhan",
+            "jumlah_panti_lansia",
+            "jumlah_panti_rehabilitasi",
+            "jumlah_lembaga_kesejahteraan_sosial",
+            "jumlah_pekerja_sosial",
+            "jumlah_relawan_sosial",
+        ],
+    },
+    "anak_lansia_terlantar": {
+        "category": "Sosial",
+        "label": "Anak & Lansia Terlantar",
+        "table": "anak_lansia_terlantar",
+        "has_year": True,
+        "fields": [
+            "tahun",
+            "anak_terlantar",
+            "anak_terlantar_terlayani",
+            "anak_terlantar_belum_terlayani",
+            "lansia_terlantar",
+            "lansia_terlantar_terlayani",
+            "lansia_terlantar_belum_terlayani",
+            "total_terlantar",
+            "total_terlayani",
+            "total_belum_terlayani",
+        ],
+    },
+    "pendapatan_penduduk": {
+        "category": "Kemiskinan",
+        "label": "Pendapatan & Pengeluaran Penduduk",
+        "table": "pendapatan_penduduk",
+        "has_year": True,
+        "fields": [
+            "tahun",
+            "jumlah_penduduk",
+            "pendapatan_bulan",
+            "pengeluaran_bulan",
+        ],
+    },
     "penduduk_jenis_kelamin": {
         "category": "Kependudukan",
         "label": "Penduduk Berdasarkan Jenis Kelamin",
         "table": "penduduk_jenis_kelamin",
-        "has_year": False,
+        "has_year": True,
         "fields": [
+            "tahun",
             "laki_laki",
             "perempuan",
             "jumlah",
@@ -150,8 +265,9 @@ DATASETS = {
         "category": "Kependudukan",
         "label": "Pertumbuhan Penduduk",
         "table": "pertumbuhan_penduduk",
-        "has_year": False,
+        "has_year": True,
         "fields": [
+            "tahun",
             "laki_laki_202302",
             "perempuan_202302",
             "jumlah_202302",
@@ -176,27 +292,28 @@ DATASETS = {
             "jumlah",
         ],
     },
-    "status_pernikahan": {
+    "umur_penduduk": {
         "category": "Kependudukan",
-        "label": "Status Pernikahan Penduduk",
-        "table": "status_pernikahan",
-        "has_year": False,
+        "label": "Penduduk Berdasarkan Kelompok Umur",
+        "table": "umur_penduduk",
+        "has_year": True,
         "fields": [
-            "belum_kawin",
-            "kawin_nikah",
-            "cerai_hidup",
-            "cerai_mati",
-            "belum_ditentukan",
-            "grand_total",
+            "tahun",
+            "kelompok_umur",
+            "laki_laki",
+            "perempuan",
+            "jumlah",
         ],
     },
 }
 
+AVAILABLE_YEARS = [2026, 2025, 2024, 2023]
 
 CATEGORY_NAMES = [
     "Pendidikan",
     "Kesehatan",
     "Sosial",
+    "Kemiskinan",
     "Kependudukan",
 ]
 
@@ -210,7 +327,9 @@ FIELD_LABELS = {
     "bentuk_pendidikan": "Bentuk Pendidikan",
     "status_sekolah": "Status Sekolah",
     "jenjang_pendidikan": "Jenjang Pendidikan",
-    "peserta_didik": "Peserta Didik",
+    "peserta_didik_laki_laki": "Peserta Didik Laki-laki",
+    "peserta_didik_perempuan": "Peserta Didik Perempuan",
+    "peserta_didik": "Total Peserta Didik",
     "tahun": "Tahun",
     "rumah_sakit_umum": "Rumah Sakit Umum",
     "rumah_sakit_khusus": "Rumah Sakit Khusus",
@@ -228,6 +347,7 @@ FIELD_LABELS = {
     "jumlah_pbi_jk": "Jumlah PBI-JK",
     "jumlah_bansos_pkh": "Jumlah Bansos PKH",
     "jumlah_bansos_sembako": "Jumlah Bansos Sembako",
+    "kemiskinan": "Jumlah Penduduk Miskin / Terdata",
     "disabilitas_fisik": "Disabilitas Fisik",
     "disabilitas_ganda_multi": "Disabilitas Ganda/Multi",
     "disabilitas_intelektual": "Disabilitas Intelektual",
@@ -239,21 +359,67 @@ FIELD_LABELS = {
     "laki_laki": "Laki-laki",
     "perempuan": "Perempuan",
     "jumlah": "Jumlah",
-    "laki_laki_202302": "Laki-laki Februari 2023",
-    "perempuan_202302": "Perempuan Februari 2023",
-    "jumlah_202302": "Jumlah Februari 2023",
-    "laki_laki_202401": "Laki-laki Januari 2024",
-    "perempuan_202401": "Perempuan Januari 2024",
-    "jumlah_202401": "Jumlah Januari 2024",
-    "laju_pertumbuhan_laki": "Laju Pertumbuhan Laki-laki",
-    "laju_pertumbuhan_perempuan": "Laju Pertumbuhan Perempuan",
-    "laju_pertumbuhan_total": "Laju Pertumbuhan Total",
+    "laki_laki_202302": "Laki-laki Periode Awal",
+    "perempuan_202302": "Perempuan Periode Awal",
+    "jumlah_202302": "Jumlah Periode Awal",
+    "laki_laki_202401": "Laki-laki Periode Akhir",
+    "perempuan_202401": "Perempuan Periode Akhir",
+    "jumlah_202401": "Jumlah Periode Akhir",
+    "laju_pertumbuhan_laki": "Laju Pertumbuhan Laki-laki (%)",
+    "laju_pertumbuhan_perempuan": "Laju Pertumbuhan Perempuan (%)",
+    "laju_pertumbuhan_total": "Laju Pertumbuhan Total (%)",
     "kategori_pekerjaan": "Kategori Pekerjaan",
-    "belum_kawin": "Belum Kawin",
-    "kawin_nikah": "Kawin / Nikah",
-    "cerai_hidup": "Cerai Hidup",
-    "cerai_mati": "Cerai Mati",
-    "belum_ditentukan": "Belum Ditentukan",
+    "kelompok_umur": "Kelompok Umur",
+    "jumlah_penduduk": "Jumlah Penduduk",
+    "pendapatan_bulan": "Rata-rata Pendapatan/Bulan (Rp)",
+    "pengeluaran_bulan": "Pengeluaran/Bulan (Rp)",
+    "jumlah_balita": "Jumlah Balita",
+    "balita_terlayani": "Balita Terlayani",
+    "jumlah_ibu_hamil": "Jumlah Ibu Hamil",
+    "ibu_hamil_anc6": "Ibu Hamil ANC 6x",
+    "jumlah_lansia": "Jumlah Lansia",
+    "lansia_terlayani": "Lansia Terlayani",
+    "penduduk_skrining": "Penduduk Skrining Kesehatan",
+    "rawat_jalan": "Kunjungan Rawat Jalan",
+    "rawat_inap": "Kunjungan Rawat Inap",
+    "peserta_jkn_aktif": "Peserta JKN Aktif",
+    "siswa_awal_sd": "Siswa Awal SD",
+    "putus_sekolah_sd": "Putus Sekolah SD",
+    "siswa_awal_smp": "Siswa Awal SMP",
+    "putus_sekolah_smp": "Putus Sekolah SMP",
+    "siswa_awal_sma": "Siswa Awal SMA",
+    "putus_sekolah_sma": "Putus Sekolah SMA",
+    "siswa_awal_smk": "Siswa Awal SMK",
+    "putus_sekolah_smk": "Putus Sekolah SMK",
+    "total_putus_sekolah": "Total Putus Sekolah",
+    "penduduk_usia_7_18": "Penduduk Usia 7–18 Tahun",
+    "anak_tidak_sekolah": "Anak Tidak Sekolah",
+    "penduduk_usia_15_plus": "Penduduk Usia 15+ Tahun",
+    "tidak_belum_sekolah": "Tidak / Belum Sekolah",
+    "belum_tamat_sd": "Belum Tamat SD",
+    "tamat_sd": "Tamat SD",
+    "tamat_smp": "Tamat SMP",
+    "tamat_sma_smk": "Tamat SMA / SMK",
+    "diploma_i_ii": "Diploma I / II",
+    "diploma_iii": "Diploma III",
+    "diploma_iv_s1": "Diploma IV / S1",
+    "s2": "S2",
+    "s3": "S3",
+    "jumlah_panti_asuhan": "Jumlah Panti Asuhan",
+    "jumlah_panti_lansia": "Jumlah Panti Lansia",
+    "jumlah_panti_rehabilitasi": "Jumlah Panti Rehabilitasi",
+    "jumlah_lembaga_kesejahteraan_sosial": "Lembaga Kesejahteraan Sosial",
+    "jumlah_pekerja_sosial": "Jumlah Pekerja Sosial",
+    "jumlah_relawan_sosial": "Jumlah Relawan Sosial",
+    "anak_terlantar": "Anak Terlantar",
+    "anak_terlantar_terlayani": "Anak Terlantar Terlayani",
+    "anak_terlantar_belum_terlayani": "Anak Terlantar Belum Terlayani",
+    "lansia_terlantar": "Lansia Terlantar",
+    "lansia_terlantar_terlayani": "Lansia Terlantar Terlayani",
+    "lansia_terlantar_belum_terlayani": "Lansia Terlantar Belum Terlayani",
+    "total_terlantar": "Total Terlantar",
+    "total_terlayani": "Total Terlayani",
+    "total_belum_terlayani": "Total Belum Terlayani",
     "ruang_kelas_baik": "Ruang Kelas Baik",
     "ruang_kelas_rusak_ringan": "Ruang Kelas Rusak Ringan",
     "ruang_kelas_rusak_sedang": "Ruang Kelas Rusak Sedang",
@@ -315,7 +481,6 @@ def get_dataset_rows(dataset_key, params):
 
     query_params = []
 
-    # Filter tahun hanya untuk dataset yang memiliki kolom tahun.
     if dataset["has_year"]:
         year = params.get("tahun")
 
@@ -328,9 +493,13 @@ def get_dataset_rows(dataset_key, params):
             sql += " WHERE data.tahun = %s"
             query_params.append(year)
 
-    sql += """
-        ORDER BY wilayah.nama_wilayah NULLS LAST, data.id
-    """
+        sql += """
+            ORDER BY data.tahun DESC, wilayah.nama_wilayah NULLS LAST, data.id
+        """
+    else:
+        sql += """
+            ORDER BY wilayah.nama_wilayah NULLS LAST, data.id
+        """
 
     with connection.cursor() as cursor:
         cursor.execute(sql, query_params)
@@ -384,6 +553,7 @@ class DataTableDatasetAPIView(
 
         return Response({
             "categories": CATEGORY_NAMES,
+            "available_years": AVAILABLE_YEARS,
             "datasets": datasets,
         })
 
@@ -448,6 +618,7 @@ class DataTableAPIView(
                 "wilayah_terdata": len(unique_regions),
             },
             "has_year": dataset["has_year"],
+            "available_years": AVAILABLE_YEARS,
         })
 
 

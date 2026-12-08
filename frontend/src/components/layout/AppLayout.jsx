@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
-import Lenis from 'lenis'
 import { Topbar } from './Topbar'
 import { Sidebar } from './Sidebar'
 import { Footer } from './Footer'
@@ -12,103 +11,21 @@ export function AppLayout() {
   const { sidebarOpen } = useUIStore()
   const location = useLocation()
   const mainRef = useRef(null)
-  const contentRef = useRef(null)
-  const lenisRef = useRef(null)
   const [routeProgress, setRouteProgress] = useState(false)
 
-  // Inisialisasi Lenis Smooth Momentum Scroll dengan proteksi anti-macet (ResizeObserver)
-  useEffect(() => {
-    if (typeof window === 'undefined' || !mainRef.current || !contentRef.current) return
-
-    let lenisInstance = null
-
-    try {
-      lenisInstance = new Lenis({
-        wrapper: mainRef.current,
-        content: contentRef.current,
-        duration: 1.15,
-        easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-        orientation: 'vertical',
-        gestureOrientation: 'vertical',
-        smoothWheel: true,
-        wheelMultiplier: 0.95,
-        touchMultiplier: 1.2,
-        autoRaf: true,
-        autoResize: true,
-        allowNestedScroll: true,
-        // Proteksi: cegah pembajakan scroll jika kursor berada di dalam modal, tabel, atau dropdown
-        prevent: (node) => {
-          return Boolean(
-            node.closest('[data-lenis-prevent]') ||
-            node.closest('.overflow-y-auto:not(main)') ||
-            node.closest('.overflow-x-auto') ||
-            node.closest('.leaflet-container') ||
-            node.closest('textarea') ||
-            node.closest('select')
-          )
-        },
-      })
-
-      lenisRef.current = lenisInstance
-    } catch {
-      // Fallback diam jika environment tidak mendukung (misal unit test)
-    }
-
-    // ResizeObserver dinamis: selalu update kalkulasi tinggi setiap ada perubahan konten/DOM
-    let resizeObserver = null
-    if (typeof ResizeObserver !== 'undefined' && contentRef.current) {
-      resizeObserver = new ResizeObserver(() => {
-        if (lenisInstance) {
-          lenisInstance.resize()
-        }
-      })
-      resizeObserver.observe(contentRef.current)
-    }
-
-    return () => {
-      if (resizeObserver) {
-        resizeObserver.disconnect()
-      }
-      if (lenisInstance) {
-        try {
-          lenisInstance.destroy()
-        } catch {
-          // ignore
-        }
-      }
-      lenisRef.current = null
-    }
-  }, [])
-
-  // Reset scroll ke atas dan sinkronkan tinggi setiap kali navigasi rute berubah
+  // Reset posisi scroll ke atas saat navigasi rute berubah
   useEffect(() => {
     setRouteProgress(true)
     const timer = setTimeout(() => {
       setRouteProgress(false)
-    }, 400)
+    }, 300)
 
-    if (lenisRef.current) {
-      lenisRef.current.scrollTo(0, { immediate: true })
-      // Beri sedikit jeda mikro agar DOM halaman baru sudah terukur sempurna
-      requestAnimationFrame(() => {
-        lenisRef.current?.resize()
-      })
-    } else if (mainRef.current) {
+    if (mainRef.current) {
       mainRef.current.scrollTo({ top: 0, behavior: 'instant' })
     }
 
     return () => clearTimeout(timer)
   }, [location.pathname])
-
-  // Sinkronkan dimensi saat sidebar dibuka/tutup
-  useEffect(() => {
-    if (lenisRef.current) {
-      const resizeTimer = setTimeout(() => {
-        lenisRef.current?.resize()
-      }, 300)
-      return () => clearTimeout(resizeTimer)
-    }
-  }, [sidebarOpen])
 
   return (
     <div className="h-screen flex flex-col bg-surface-bg text-body-dark overflow-hidden relative">
@@ -127,13 +44,12 @@ export function AppLayout() {
         {/* Sidebar static on the left */}
         <Sidebar />
 
-        {/* Content area with Lenis smooth scrolling */}
+        {/* Content area with native hardware-accelerated scroll */}
         <main
           ref={mainRef}
           className="flex-1 min-w-0 h-full overflow-y-auto px-4 py-4 md:px-6 md:py-5 transition-all duration-300 relative select-text"
         >
           <div
-            ref={contentRef}
             className={cn(
               'mx-auto transition-all duration-300 min-h-[calc(100vh-6rem)] flex flex-col justify-between page-landing pb-8',
               sidebarOpen ? 'max-w-7xl' : 'max-w-[1600px] w-full'

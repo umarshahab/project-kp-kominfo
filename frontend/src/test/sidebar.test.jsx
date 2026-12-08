@@ -63,7 +63,7 @@ describe('Sidebar Role-based Menu Filtering and Collapsibility', () => {
     expect(screen.getAllByText('Analisis Data')[0]).toBeInTheDocument()
   })
 
-  it('hides data processing and analysis from viewer role', () => {
+  it('hides data processing and categories from viewer role while allowing analysis', () => {
     useAuthStore.setState({
       user: MOCK_USERS.find((u) => u.role === 'viewer'),
       isAuthenticated: true,
@@ -75,10 +75,10 @@ describe('Sidebar Role-based Menu Filtering and Collapsibility', () => {
       </MemoryRouter>
     )
 
-    // Viewer should only see public/executive pages
+    // Viewer (Pimpinan Daerah) should see executive pages including Analisis Data, but not Pengolahan Data / Kategori
     expect(screen.queryByText('Pengolahan Data')).not.toBeInTheDocument()
     expect(screen.queryByText('Kategori')).not.toBeInTheDocument()
-    expect(screen.queryByText('Analisis Data')).not.toBeInTheDocument()
+    expect(screen.getAllByText('Analisis Data')[0]).toBeInTheDocument()
     expect(screen.getAllByText('Data Table')[0]).toBeInTheDocument()
     expect(screen.getAllByText('Insight')[0]).toBeInTheDocument()
     expect(screen.getAllByText('Rekomendasi')[0]).toBeInTheDocument()

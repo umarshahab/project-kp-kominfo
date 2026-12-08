@@ -10,7 +10,7 @@ export function DataTableFilter({
   selectedDataset = '',
   onDatasetChange,
   datasetOptions = [],
-  selectedYear = '2025',
+  selectedYear = '2026',
   onYearChange,
   hasYear = false,
   pageSize = 10,
@@ -21,6 +21,7 @@ export function DataTableFilter({
     'Pendidikan',
     'Kesehatan',
     'Sosial',
+    'Kemiskinan',
     'Kependudukan',
   ],
 }) {
@@ -28,7 +29,7 @@ export function DataTableFilter({
     searchQuery ||
     selectedCategory !== 'Semua Kategori' ||
     selectedDataset !== 'penduduk_jenis_kelamin' ||
-    (hasYear && selectedYear !== '2025')
+    (hasYear && selectedYear !== '2026')
 
   return (
     <div className="bg-white p-4 rounded-card border border-gray-200 shadow-soft space-y-3">
@@ -152,7 +153,7 @@ export function DataTableFilter({
               onChange={(e) => onYearChange(e.target.value)}
               className="w-full px-2 py-2 text-xs text-gray-800 bg-white border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
             >
-              {['2025', '2024', '2023', '2022', '2021'].map((year) => (
+              {['2026', '2025', '2024', '2023'].map((year) => (
                 <option key={year} value={year}>
                   {year}
                 </option>

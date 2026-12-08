@@ -40,7 +40,14 @@ def execute_query(sql):
 
 # DATA KELURAHAN
 
-def get_data_kelurahan():
+def _year_filter(table_alias, tahun, table_name):
+    """Mengembalikan ekspresi filter tahun tunggal yang aman bagi query SQL."""
+    if tahun is not None:
+        return f"{table_alias}.tahun = {int(tahun)}"
+    return f"{table_alias}.tahun = COALESCE((SELECT MAX(tahun) FROM {table_name}), 2025)"
+
+
+def get_data_kelurahan(tahun=None):
     """
     Mengambil data 36 kelurahan untuk kebutuhan model K-Means.
 
@@ -50,11 +57,15 @@ def get_data_kelurahan():
     - disabilitas
     - penduduk_jenis_kelamin
 
-    Hanya mengambil wilayah KELURAHAN.
+    Hanya mengambil wilayah KELURAHAN pada satu tahun tertentu
+    (default: tahun terbaru yang tersedia).
     Data kecamatan dan kota tidak dicampurkan.
     """
+    b_year = _year_filter("b", tahun, "bantuan_sosial")
+    d_year = _year_filter("d", tahun, "disabilitas")
+    p_year = _year_filter("p", tahun, "penduduk_jenis_kelamin")
 
-    sql = """
+    sql = f"""
         SELECT
             w.kode_wilayah,
             w.nama_wilayah AS nama_sumber,
@@ -76,12 +87,15 @@ def get_data_kelurahan():
 
         LEFT JOIN bantuan_sosial b
             ON b.kode_wilayah = w.kode_wilayah
+            AND {b_year}
 
         LEFT JOIN disabilitas d
             ON d.kode_wilayah = w.kode_wilayah
+            AND {d_year}
 
         LEFT JOIN penduduk_jenis_kelamin p
             ON p.kode_wilayah = w.kode_wilayah
+            AND {p_year}
 
         WHERE w.tingkat_wilayah = 'KELURAHAN'
 
@@ -116,14 +130,15 @@ def get_data_kecamatan():
 
 # DATA KERUSAKAN SARANA PENDIDIKAN SD-SMP
 
-def get_data_pendidikan_sd_smp():
+def get_data_pendidikan_sd_smp(tahun=None):
     """
-    Mengambil agregat kerusakan ruang kelas SD dan SMP tahun 2025
-    berdasarkan 7 kecamatan di Kota Dumai.
-    Data kerusakan yang tersedia hanya mencakup jenjang SD-SMP.
+    Mengambil agregat kerusakan ruang kelas SD dan SMP
+    berdasarkan 7 kecamatan di Kota Dumai pada satu tahun
+    (default: tahun terbaru yang tersedia).
     """
+    k_year = _year_filter("k", tahun, "public.kerusakan_sarana_pendidikan")
 
-    sql = """
+    sql = f"""
         WITH detail_sekolah AS (
             SELECT
                 LEFT(s.kode_wilayah, 6) AS kode_kecamatan,
@@ -147,9 +162,10 @@ def get_data_pendidikan_sd_smp():
 
             INNER JOIN public.sekolah s
                 ON TRIM(s.npsn) = TRIM(k.npsn)
+                AND s.tahun = k.tahun
 
             WHERE
-                k.tahun = 2025
+                {k_year}
                 AND UPPER(TRIM(s.jenjang_pendidikan)) IN ('SD', 'SMP')
 
             GROUP BY
@@ -256,18 +272,19 @@ def get_data_pendidikan_sd():
 
 # DATA TENAGA KERJA (PEKERJAAN PENDUDUK)
 
-def get_data_tenaga_kerja():
+def get_data_tenaga_kerja(tahun=None):
     """
     Mengambil agregat ketenagakerjaan dari tabel pekerjaan_penduduk
-    untuk tingkat KECAMATAN dan KELURAHAN.
+    untuk tingkat KECAMATAN dan KELURAHAN pada satu tahun.
     """
+    p_year = _year_filter("p", tahun, "public.pekerjaan_penduduk")
 
-    sql = """
+    sql = f"""
         SELECT
             w.kode_wilayah,
             w.nama_wilayah,
             w.tingkat_wilayah,
-            COALESCE(MAX(p.tahun), 2025) AS tahun,
+            COALESCE(MAX(p.tahun), 2026) AS tahun,
             COALESCE(SUM(p.jumlah), 0) AS total_penduduk_kerja,
             COALESCE(SUM(CASE WHEN p.kategori_pekerjaan = 'Belum/Tidak Bekerja' THEN p.jumlah ELSE 0 END), 0) AS belum_bekerja,
             COALESCE(SUM(CASE WHEN p.kategori_pekerjaan IN ('Pelajar/Mahasiswa', 'Pensiunan') THEN p.jumlah ELSE 0 END), 0) AS non_angkatan_lain,
@@ -275,6 +292,7 @@ def get_data_tenaga_kerja():
         FROM public.wilayah w
         LEFT JOIN public.pekerjaan_penduduk p
             ON p.kode_wilayah = w.kode_wilayah
+            AND {p_year}
         WHERE w.tingkat_wilayah IN ('KECAMATAN', 'KELURAHAN', 'KOTA')
         GROUP BY w.kode_wilayah, w.nama_wilayah, w.tingkat_wilayah
         ORDER BY w.tingkat_wilayah, w.kode_wilayah
@@ -283,18 +301,20 @@ def get_data_tenaga_kerja():
     return execute_query(sql)
 
 
-def get_data_kategori_pekerjaan_kota():
-    """Mengambil rincian kategori pekerjaan penduduk tingkat Kota Dumai."""
+def get_data_kategori_pekerjaan_kota(tahun=None):
+    """Mengambil rincian kategori pekerjaan penduduk tingkat Kota Dumai pada satu tahun."""
+    p_year = _year_filter("p", tahun, "public.pekerjaan_penduduk")
 
-    sql = """
+    sql = f"""
         SELECT
-            kategori_pekerjaan,
-            COALESCE(SUM(jumlah_laki_laki), 0) AS jumlah_laki_laki,
-            COALESCE(SUM(jumlah_perempuan), 0) AS jumlah_perempuan,
-            COALESCE(SUM(jumlah), 0) AS jumlah
-        FROM public.pekerjaan_penduduk
-        WHERE kode_wilayah = '1472'
-        GROUP BY kategori_pekerjaan
+            p.kategori_pekerjaan,
+            COALESCE(SUM(p.jumlah_laki_laki), 0) AS jumlah_laki_laki,
+            COALESCE(SUM(p.jumlah_perempuan), 0) AS jumlah_perempuan,
+            COALESCE(SUM(p.jumlah), 0) AS jumlah
+        FROM public.pekerjaan_penduduk p
+        WHERE p.kode_wilayah = '1472'
+          AND {p_year}
+        GROUP BY p.kategori_pekerjaan
         ORDER BY jumlah DESC
     """
 
@@ -302,9 +322,9 @@ def get_data_kategori_pekerjaan_kota():
 
 # DATA IMUNISASI 
 
-def get_data_imunisasi():
+def get_data_imunisasi(tahun=None):
     """
-    Mengambil data imunisasi berdasarkan wilayah.
+    Mengambil data imunisasi berdasarkan wilayah pada satu tahun.
 
     Cakupan:
     - 7 kecamatan
@@ -316,8 +336,9 @@ def get_data_imunisasi():
     Jumlah bayi terimunisasi bukan persentase IDL.
     Persentase membutuhkan data jumlah sasaran bayi.
     """
+    i_year = _year_filter("i", tahun, "imunisasi")
 
-    sql = """
+    sql = f"""
         SELECT
             w.kode_wilayah,
             w.nama_wilayah,
@@ -333,6 +354,7 @@ def get_data_imunisasi():
             ON w.kode_wilayah = i.kode_wilayah
 
         WHERE w.tingkat_wilayah IN ('KECAMATAN', 'KOTA')
+          AND {i_year}
 
         ORDER BY
             CASE
@@ -347,9 +369,9 @@ def get_data_imunisasi():
 
 # DATA FASILITAS KESEHATAN
 
-def get_data_fasilitas_kesehatan():
+def get_data_fasilitas_kesehatan(tahun=None):
     """
-    Mengambil data fasilitas kesehatan berdasarkan wilayah.
+    Mengambil data fasilitas kesehatan berdasarkan wilayah pada satu tahun.
 
     Cakupan:
     - 7 kecamatan
@@ -363,8 +385,9 @@ def get_data_fasilitas_kesehatan():
     Tidak digunakan untuk menghitung kecukupan fasilitas
     karena dataset tidak menyediakan denominator penduduk.
     """
+    f_year = _year_filter("f", tahun, "public.fasilitas_kesehatan")
 
-    sql = """
+    sql = f"""
         SELECT
             w.kode_wilayah,
             w.nama_wilayah,
@@ -386,6 +409,7 @@ def get_data_fasilitas_kesehatan():
             'KECAMATAN',
             'KOTA'
         )
+          AND {f_year}
 
         ORDER BY
             CASE
@@ -653,7 +677,7 @@ def get_data_kesiapan_imunisasi(df=None):
 
 # DATA PENYAKIT
 
-def get_data_penyakit():
+def get_data_penyakit(tahun=None):
     """
     Mengambil data penyakit tingkat Kota Dumai.
 
@@ -663,8 +687,9 @@ def get_data_penyakit():
     Tidak menghitung prevalensi karena denominator
     penduduk berisiko dan periode kasus belum tersedia.
     """
+    p_year = _year_filter("p", tahun, "public.penyakit")
 
-    sql = """
+    sql = f"""
         SELECT
             w.kode_wilayah,
             w.nama_wilayah,
@@ -681,6 +706,7 @@ def get_data_penyakit():
             ON w.kode_wilayah = p.kode_wilayah
 
         WHERE w.tingkat_wilayah = 'KOTA'
+          AND {p_year}
 
         ORDER BY
             p.total_kasus DESC NULLS LAST,
@@ -691,22 +717,14 @@ def get_data_penyakit():
 
 # DATA PERTUMBUHAN PENDUDUK
 
-def get_data_pertumbuhan_penduduk():
+def get_data_pertumbuhan_penduduk(tahun=None):
     """
-    Mengambil data pertumbuhan penduduk pada tingkat kelurahan.
-
-    Hanya mengambil 36 kelurahan agar data kota dan kecamatan
-    tidak tercampur dengan data kelurahan.
-
-    Perubahan jumlah penduduk dihitung langsung dari
-    dua periode yang tersedia.
-
-    Kolom laju pertumbuhan dari sumber tetap disertakan
-    untuk keperluan audit, bukan sebagai dasar prioritas
-    sebelum definisinya terkonfirmasi.
+    Mengambil data pertumbuhan penduduk pada tingkat kelurahan
+    untuk satu tahun (default: tahun terbaru yang tersedia).
     """
+    p_year = _year_filter("p", tahun, "public.pertumbuhan_penduduk")
 
-    sql = """
+    sql = f"""
         SELECT
             w.kode_wilayah,
             w.nama_wilayah,
@@ -714,6 +732,7 @@ def get_data_pertumbuhan_penduduk():
             k.kode_wilayah AS kode_kecamatan,
             k.nama_wilayah AS nama_kecamatan,
 
+            p.tahun,
             p.jumlah_202302,
             p.jumlah_202401,
 
@@ -751,6 +770,7 @@ def get_data_pertumbuhan_penduduk():
 
         INNER JOIN public.pertumbuhan_penduduk p
             ON p.kode_wilayah = w.kode_wilayah
+            AND {p_year}
 
         WHERE w.tingkat_wilayah = 'KELURAHAN'
 
@@ -761,21 +781,17 @@ def get_data_pertumbuhan_penduduk():
 
 # DATA SEKOLAH
 
-def get_data_sekolah():
+def get_data_sekolah(tahun=None):
     """
-    Mengambil data sekolah dan peserta didik.
-
-    Data tidak langsung diagregasi agar analisis
-    dapat dilakukan berdasarkan jenjang, status,
-    dan wilayah tanpa kehilangan informasi sumber.
-
-    Sekolah yang tidak memiliki kode wilayah tetap
-    ditampilkan dengan informasi wilayah kosong.
+    Mengambil data sekolah dan peserta didik pada satu tahun
+    (default: tahun terbaru yang tersedia).
     """
+    s_year = _year_filter("s", tahun, "public.sekolah")
 
-    sql = """
+    sql = f"""
         SELECT
             s.npsn,
+            s.tahun,
             s.nama_satuan_pendidikan,
 
             s.bentuk_pendidikan,
@@ -794,6 +810,8 @@ def get_data_sekolah():
         LEFT JOIN public.wilayah w
             ON w.kode_wilayah = s.kode_wilayah
 
+        WHERE {s_year}
+
         ORDER BY
             s.kode_wilayah NULLS LAST,
             s.jenjang_pendidikan,
@@ -804,18 +822,14 @@ def get_data_sekolah():
 
 # DATA DISABILITAS
 
-def get_data_disabilitas():
+def get_data_disabilitas(tahun=None):
     """
-    Mengambil data disabilitas pada tingkat kelurahan.
-
-    Data kosong tetap NULL dan tidak dianggap nol.
-
-    Data digunakan untuk pemetaan jumlah dan komposisi
-    penyandang disabilitas, bukan untuk menyimpulkan
-    prevalensi disabilitas.
+    Mengambil data disabilitas pada tingkat kelurahan untuk satu tahun
+    (default: tahun terbaru yang tersedia).
     """
+    d_year = _year_filter("d", tahun, "public.disabilitas")
 
-    sql = """
+    sql = f"""
         SELECT
             w.kode_wilayah,
             w.nama_wilayah,
@@ -823,6 +837,7 @@ def get_data_disabilitas():
             k.kode_wilayah AS kode_kecamatan,
             k.nama_wilayah AS nama_kecamatan,
 
+            d.tahun,
             d.disabilitas_fisik,
             d.disabilitas_ganda_multi,
             d.disabilitas_intelektual,
@@ -841,6 +856,7 @@ def get_data_disabilitas():
 
         LEFT JOIN public.disabilitas d
             ON d.kode_wilayah = w.kode_wilayah
+            AND {d_year}
 
         WHERE w.tingkat_wilayah = 'KELURAHAN'
 

@@ -37,7 +37,7 @@ from ml_models.engine import (
 
 logger = logging.getLogger(__name__)
 
-ANALYSIS_OVERVIEW_CACHE_KEY = "analysis:overview:v4"
+ANALYSIS_OVERVIEW_CACHE_KEY = "analysis:overview:v5"
 ANALYSIS_CACHE_TTL = 60
 
 

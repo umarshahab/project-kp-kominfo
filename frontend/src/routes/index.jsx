@@ -11,7 +11,6 @@ import { AppLayout } from '@/components/layout/AppLayout'
 import { ProtectedRoute } from './ProtectedRoute'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { AccessDeniedPage } from './AccessDeniedPage'
-import { SplashScreen } from '@/components/ui/SplashScreen'
 
 // Lazy-loaded feature pages (route-level code splitting)
 const DashboardPage = lazy(() =>
@@ -66,11 +65,9 @@ const RouterComponent = routerMode === 'hash' ? HashRouter : BrowserRouter
 
 export function AppRoutes() {
   return (
-    <>
-      <SplashScreen minDisplayTime={120} />
-      <RouterComponent>
-        <Suspense fallback={<RouteFallback />}>
-          <Routes>
+    <RouterComponent>
+      <Suspense fallback={<RouteFallback />}>
+        <Routes>
             {/* Public Routes */}
             <Route path="/login" element={<LoginPage />} />
             <Route path="/akses-ditolak" element={<AccessDeniedPage />} />
@@ -79,6 +76,7 @@ export function AppRoutes() {
             <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
               {/* Semua Role */}
               <Route path="/" element={<DashboardPage />} />
+              <Route path="/analisis-data" element={<AnalysisPage />} />
               <Route path="/data-table" element={<DataTablePage />} />
               <Route path="/insight" element={<InsightPage />} />
               <Route path="/rekomendasi" element={<RecommendationsPage />} />
@@ -99,14 +97,6 @@ export function AppRoutes() {
                 element={
                   <ProtectedRoute allowedRoles={['admin', 'operator']}>
                     <CategoriesPage />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/analisis-data"
-                element={
-                  <ProtectedRoute allowedRoles={['admin', 'operator']}>
-                    <AnalysisPage />
                   </ProtectedRoute>
                 }
               />
@@ -143,6 +133,5 @@ export function AppRoutes() {
           </Routes>
         </Suspense>
       </RouterComponent>
-    </>
   )
 }

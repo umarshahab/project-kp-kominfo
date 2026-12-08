@@ -99,6 +99,14 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
+DB_PORT = os.getenv("DB_PORT", "5432")
+DB_OPTIONS = {
+    "sslmode": "require",
+    "connect_timeout": 5,
+}
+if str(DB_PORT) == "6543":
+    DB_OPTIONS["prepare_threshold"] = None
+
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.postgresql",
@@ -106,13 +114,11 @@ DATABASES = {
         "USER": os.getenv("DB_USER"),
         "PASSWORD": os.getenv("DB_PASSWORD"),
         "HOST": os.getenv("DB_HOST"),
-        "PORT": os.getenv("DB_PORT", "5432"),
-        "OPTIONS": {
-            "sslmode": "require",
-            "connect_timeout": 5,
-        },
-        "CONN_MAX_AGE": 300,
+        "PORT": DB_PORT,
+        "OPTIONS": DB_OPTIONS,
+        "CONN_MAX_AGE": int(os.getenv("DB_CONN_MAX_AGE", "0")),
         "CONN_HEALTH_CHECKS": True,
+        "DISABLE_SERVER_SIDE_CURSORS": str(DB_PORT) == "6543",
     }
 }
 
@@ -176,6 +182,8 @@ DEFAULT_FROM_EMAIL = "noreply@dumai.go.id"
 CORS_ALLOWED_ORIGINS = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
+    "http://localhost:4173",
+    "http://127.0.0.1:4173",
 ]
 
 CORS_ALLOW_CREDENTIALS = True
@@ -203,6 +211,8 @@ CORS_ALLOW_METHODS = [
 CSRF_TRUSTED_ORIGINS = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
+    "http://localhost:4173",
+    "http://127.0.0.1:4173",
 ]
 
 REST_FRAMEWORK = {

@@ -29,7 +29,7 @@ export function ReportsPage() {
   // Form State
   const [title, setTitle] = useState('')
   const [category, setCategory] = useState('Kemiskinan')
-  const [period, setPeriod] = useState('2025')
+  const [period, setPeriod] = useState('2026')
   const [format, setFormat] = useState('PDF')
   const [region, setRegion] = useState('Seluruh Kota Dumai')
   const [includeAI, setIncludeAI] = useState(true)
@@ -312,10 +312,11 @@ Dokumen ini sah dan berkekuatan hukum sesuai UU ITE dan regulasi SPBE Pemerintah
                   onChange={(e) => setPeriod(e.target.value)}
                   className="w-full h-8 text-xs font-medium font-mono border border-gray-300 rounded-lg px-2.5 bg-white text-gray-700 focus:outline-none focus:ring-1 focus:ring-primary shadow-2xs cursor-pointer"
                 >
-                  <option value="2025">Tahun 2025 (Berjalan)</option>
+                  <option value="2026">Tahun 2026 (Terbaru)</option>
+                  <option value="2025">Tahun 2025</option>
                   <option value="2024">Tahun 2024 (Realisasi Penuh)</option>
                   <option value="2023">Tahun 2023</option>
-                  <option value="2021-2025">Longitudinal 2021–2025 (RPJMD)</option>
+                  <option value="2023-2026">Longitudinal 2023–2026 (RPJMD)</option>
                 </select>
               </div>
             </div>

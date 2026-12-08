@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -20,13 +20,10 @@ import {
 } from 'lucide-react'
 
 import { useAuthStore } from '@/store/useAuthStore'
-import { useUIStore } from '@/store/useUIStore'
 import { dashboardApi, geoApi } from '@/api'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { ErrorState } from '@/components/ui/ErrorState'
-import { AreaTrendChart } from '@/components/charts/AreaTrendChart'
-import { MapChoropleth } from '@/components/map/MapChoropleth'
 import { MapLegend } from '@/components/map/MapLegend'
 import {
   ALL_MAP_INDICATOR_KEYS,
@@ -34,7 +31,42 @@ import {
   computeWilayahMetrics,
 } from '@/components/map/mapIndicators'
 import { cn } from '@/utils/cn'
-import { MLSummaryCard } from './MLSummaryCard'
+
+const AreaTrendChart = lazy(() =>
+  import('@/components/charts/AreaTrendChart').then((m) => ({ default: m.AreaTrendChart }))
+)
+const MapChoropleth = lazy(() =>
+  import('@/components/map/MapChoropleth').then((m) => ({ default: m.MapChoropleth }))
+)
+const MLSummaryCard = lazy(() =>
+  import('./MLSummaryCard').then((m) => ({ default: m.MLSummaryCard }))
+)
+
+function useNearViewport(rootMargin = '250px') {
+  const ref = useRef(null)
+  const [isNear, setIsNear] = useState(
+    () => typeof IntersectionObserver === 'undefined'
+  )
+
+  useEffect(() => {
+    if (isNear || !ref.current || typeof IntersectionObserver === 'undefined') {
+      return
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setIsNear(true)
+          observer.disconnect()
+        }
+      },
+      { rootMargin }
+    )
+    observer.observe(ref.current)
+    return () => observer.disconnect()
+  }, [isNear, rootMargin])
+
+  return [ref, isNear]
+}
 
 const kpiIcons = {
   users: Users,
@@ -47,13 +79,13 @@ const recIcons = [Users, BookOpen, HeartPulse]
 
 export function DashboardPage() {
   const { user } = useAuthStore()
-  const { isAppLoaded } = useUIStore()
-  const [hasEntered, setHasEntered] = useState(isAppLoaded)
-  const [selectedYear, setSelectedYear] = useState('2025')
+  const [selectedYear, setSelectedYear] = useState('2026')
   const [selectedKecamatanId, setSelectedKecamatanId] = useState(null)
   const [selectedMapIndicators, setSelectedMapIndicators] = useState(
     ALL_MAP_INDICATOR_KEYS
   )
+  const [mapSectionRef, shouldLoadMap] = useNearViewport('250px')
+  const [mlSectionRef, shouldLoadMl] = useNearViewport('250px')
 
   const isAllMapIndicators =
     selectedMapIndicators.length === ALL_MAP_INDICATOR_KEYS.length
@@ -71,16 +103,6 @@ export function DashboardPage() {
       return ALL_MAP_INDICATOR_KEYS.filter((k) => k === key || prev.includes(k))
     })
   }
-
-  // Smooth entrance synchronization
-  React.useEffect(() => {
-    if (isAppLoaded) {
-      setHasEntered(true)
-    } else {
-      const fallback = setTimeout(() => setHasEntered(true), 800)
-      return () => clearTimeout(fallback)
-    }
-  }, [isAppLoaded])
 
   // Queries
   const summaryQuery = useQuery({
@@ -111,23 +133,20 @@ export function DashboardPage() {
   const mapDataQuery = useQuery({
     queryKey: ['dashboard-map', selectedYear],
     queryFn: () => dashboardApi.getMapData({ tahun: selectedYear }),
+    enabled: shouldLoadMap,
   })
 
   const geoQuery = useQuery({
     queryKey: ['geo-kecamatan'],
     queryFn: geoApi.getKecamatanGeoJson,
     staleTime: Infinity,
+    enabled: shouldLoadMap,
   })
 
   return (
     <div className="space-y-6">
-      {/* 1. Welcome Banner matching PDF Page 2 with smooth entrance */}
-      <div
-        className={cn(
-          'relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#2160A6] via-[#1B4F8B] to-[#163F70] text-white p-6 sm:p-8 shadow-lg transition-all duration-300',
-          hasEntered ? 'animate-hero-entrance' : 'opacity-0'
-        )}
-      >
+      {/* 1. Welcome Banner */}
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#2160A6] via-[#1B4F8B] to-[#163F70] text-white p-6 sm:p-8 shadow-lg animate-hero-entrance">
         <div className="absolute right-0 top-0 -mt-8 -mr-8 w-64 h-64 bg-white/10 rounded-full blur-2xl pointer-events-none" />
         <div className="absolute left-1/3 bottom-0 -mb-10 w-48 h-48 bg-blue-300/10 rounded-full blur-xl pointer-events-none" />
 
@@ -186,10 +205,7 @@ export function DashboardPage() {
               return (
                 <Card
                   key={kpi.id}
-                  className={cn(
-                    `border-l-4 transition-all duration-200 hover:shadow-card-hover ${colorClasses.split(' ')[0]}`,
-                    hasEntered ? `animate-card-float ${staggerClass}` : 'opacity-0'
-                  )}
+                  className={`border-l-4 transition-all duration-200 hover:shadow-card-hover ${colorClasses.split(' ')[0]} animate-card-float ${staggerClass}`}
                 >
                   <CardContent className="p-4 flex items-center justify-between">
                     <div>
@@ -221,13 +237,8 @@ export function DashboardPage() {
             })}
       </div>
 
-      {/* 3. Baris Grafik Tren & Korelasi (Sesuai Mockup Figma) */}
-      <div
-        className={cn(
-          'grid grid-cols-1 lg:grid-cols-12 gap-6 transition-all duration-300',
-          hasEntered ? 'animate-section-slide stagger-4' : 'opacity-0'
-        )}
-      >
+      {/* 3. Baris Grafik Tren & Korelasi */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Tren Indikator (7 Kolom) */}
         <div className="lg:col-span-7">
           <Card className="h-full flex flex-col">
@@ -237,7 +248,7 @@ export function DashboardPage() {
                 <CardTitle>Tren Indikator</CardTitle>
               </div>
               <span className="text-[11px] font-medium text-gray-500 bg-gray-100 px-2 py-0.5 rounded">
-                7 Kecamatan • 2025
+                7 Kecamatan • 2026
               </span>
             </CardHeader>
             <CardContent className="p-5 flex-1 flex flex-col md:flex-row gap-5">
@@ -252,7 +263,9 @@ export function DashboardPage() {
               ) : (
                 <>
                   <div className="flex-1 min-w-0">
-                    <AreaTrendChart data={trendQuery.data} height={250} />
+                    <Suspense fallback={<Skeleton className="h-[250px] w-full rounded-xl" />}>
+                      <AreaTrendChart data={trendQuery.data} height={250} />
+                    </Suspense>
                   </div>
 
                   {/* Panel Ringkasan Tren (Kanan Grafik) */}
@@ -399,16 +412,11 @@ export function DashboardPage() {
         </div>
       </div>
 
-      {/* 4. Top Insight Card (Sesuai Mockup Figma) */}
+      {/* 4. Top Insight Card */}
       {topInsightQuery.isLoading ? (
         <Skeleton className="h-24 w-full rounded-card" />
       ) : topInsightQuery.data ? (
-        <Card
-          className={cn(
-            'transition-all duration-300',
-            hasEntered ? 'animate-section-slide stagger-5' : 'opacity-0'
-          )}
-        >
+        <Card>
           <CardHeader className="flex flex-row items-center gap-2 pb-2 border-b border-gray-100">
             <Lightbulb className="w-4 h-4 text-primary" />
             <CardTitle>{topInsightQuery.data.title || 'Top Insight'}</CardTitle>
@@ -426,13 +434,8 @@ export function DashboardPage() {
         </Card>
       ) : null}
 
-      {/* 5. Rekomendasi (3 Kartu Bernomor dalam Card — Sesuai Mockup Figma) */}
-      <Card
-        className={cn(
-          'transition-all duration-300',
-          hasEntered ? 'animate-section-slide stagger-5' : 'opacity-0'
-        )}
-      >
+      {/* 5. Rekomendasi (3 Kartu Bernomor dalam Card) */}
+      <Card>
         <CardHeader className="flex flex-row items-center justify-between pb-3 border-b border-gray-100">
           <div className="flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 text-emerald-600" />
@@ -489,13 +492,9 @@ export function DashboardPage() {
         </CardContent>
       </Card>
 
-      {/* 6. Peta Wilayah Sebaran Kerentanan Sosial & Rasio Bansos — Side-by-Side Sesuai Mockup Figma */}
-      <Card
-        className={cn(
-          'overflow-hidden transition-all duration-300',
-          hasEntered ? 'animate-section-slide stagger-6' : 'opacity-0'
-        )}
-      >
+      {/* 6. Peta Wilayah Sebaran Kerentanan Sosial & Rasio Bansos */}
+      <div ref={mapSectionRef}>
+        <Card className="overflow-hidden">
         <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-gray-100 gap-3">
           <div>
             <CardTitle className="text-base sm:text-lg">
@@ -513,7 +512,8 @@ export function DashboardPage() {
               onChange={(e) => setSelectedYear(e.target.value)}
               className="px-3 py-1.5 bg-white border border-gray-300 rounded-lg text-xs font-semibold text-gray-800 focus:outline-none focus:ring-2 focus:ring-primary/20 cursor-pointer shadow-xs"
             >
-              <option value="2025">2025 (Terbaru)</option>
+              <option value="2026">2026 (Terbaru)</option>
+              <option value="2025">2025</option>
               <option value="2024">2024</option>
               <option value="2023">2023</option>
             </select>
@@ -521,7 +521,7 @@ export function DashboardPage() {
         </CardHeader>
 
         <CardContent className="p-4 sm:p-6 space-y-5">
-          {mapDataQuery.isLoading || geoQuery.isLoading ? (
+          {!shouldLoadMap || mapDataQuery.isLoading || geoQuery.isLoading ? (
             <div className="h-[460px] w-full flex flex-col items-center justify-center bg-slate-50 rounded-xl space-y-3">
               <div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin" />
               <p className="text-xs text-gray-500 font-medium">Memuat peta wilayah Kota Dumai...</p>
@@ -560,19 +560,21 @@ export function DashboardPage() {
                 <>
                   <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
                     <div className="lg:col-span-8">
-                      <MapChoropleth
-                        geojson={geoQuery.data}
-                        wilayahData={rawWilayah}
-                        selectedYear={selectedYear}
-                        selectedId={selectedKecamatanId}
-                        selectedIndicators={selectedMapIndicators}
-                        onToggleIndicator={handleToggleMapIndicator}
-                        onToggleAllIndicators={handleToggleAllMapIndicators}
-                        onSelectKecamatan={(wil) =>
-                          setSelectedKecamatanId(wil ? wil.id : null)
-                        }
-                        height="460px"
-                      />
+                      <Suspense fallback={<Skeleton className="h-[460px] w-full rounded-xl" />}>
+                        <MapChoropleth
+                          geojson={geoQuery.data}
+                          wilayahData={rawWilayah}
+                          selectedYear={selectedYear}
+                          selectedId={selectedKecamatanId}
+                          selectedIndicators={selectedMapIndicators}
+                          onToggleIndicator={handleToggleMapIndicator}
+                          onToggleAllIndicators={handleToggleAllMapIndicators}
+                          onSelectKecamatan={(wil) =>
+                            setSelectedKecamatanId(wil ? wil.id : null)
+                          }
+                          height="460px"
+                        />
+                      </Suspense>
                     </div>
                     <div className="lg:col-span-4">
                       <MapLegend
@@ -675,15 +677,17 @@ export function DashboardPage() {
           )}
         </CardContent>
       </Card>
+      </div>
 
       {/* 7. Ringkasan Model AI (K-Means Satu-satunya AI) */}
-      <div
-        className={cn(
-          'transition-all duration-300',
-          hasEntered ? 'animate-section-slide stagger-4' : 'opacity-0'
+      <div ref={mlSectionRef}>
+        {shouldLoadMl ? (
+          <Suspense fallback={<Skeleton className="h-44 w-full rounded-card" />}>
+            <MLSummaryCard />
+          </Suspense>
+        ) : (
+          <Skeleton className="h-44 w-full rounded-card" />
         )}
-      >
-        <MLSummaryCard />
       </div>
     </div>
   )

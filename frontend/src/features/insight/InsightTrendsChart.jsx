@@ -38,7 +38,7 @@ export function InsightTrendsChart({
     {
       label: 'Tenaga Kerja Bekerja',
       value: tenagaKerja?.tersedia ? `${formatNumber(tenagaKerja.persen_bekerja)}%` : '-',
-      sub: '2025',
+      sub: '2026',
     },
     {
       label: 'Kerusakan SD–SMP',
@@ -50,7 +50,9 @@ export function InsightTrendsChart({
       value: kependudukan?.tersedia
         ? `${kependudukan.perubahan_persen > 0 ? '+' : ''}${formatNumber(kependudukan.perubahan_persen, 2)}%`
         : '-',
-      sub: '2023–2024',
+      sub: kependudukan?.periode_awal && kependudukan?.periode_akhir
+        ? `${kependudukan.periode_awal}–${kependudukan.periode_akhir}`
+        : '2025–2026',
     },
   ]
 

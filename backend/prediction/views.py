@@ -18,7 +18,7 @@ from prediction.data_adapter import (
 
 logger = logging.getLogger(__name__)
 
-PREDICTION_CLUSTER_CACHE_KEY = "prediction:cluster:v1"
+PREDICTION_CLUSTER_CACHE_KEY = "prediction:cluster:v2"
 PREDICTION_CACHE_TTL = 60
 
 

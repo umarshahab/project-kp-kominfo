@@ -31,7 +31,7 @@ export function DataTablePage() {
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedCategory, setSelectedCategory] = useState('Semua Kategori')
   const [selectedDataset, setSelectedDataset] = useState('sekolah')
-  const [selectedYear, setSelectedYear] = useState('2025')
+  const [selectedYear, setSelectedYear] = useState('2026')
 
   const [pageSize, setPageSize] = useState(10)
   const [currentPage, setCurrentPage] = useState(1)
@@ -63,6 +63,7 @@ export function DataTablePage() {
       'Pendidikan',
       'Kesehatan',
       'Sosial',
+      'Kemiskinan',
       'Kependudukan',
     ]),
   ]
@@ -154,7 +155,7 @@ export function DataTablePage() {
     setSearchQuery('')
     setSelectedCategory('Semua Kategori')
     setSelectedDataset('sekolah')
-    setSelectedYear('2025')
+    setSelectedYear('2026')
     setPageSize(10)
     setCurrentPage(1)
   }

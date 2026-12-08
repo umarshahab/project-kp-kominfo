@@ -32,8 +32,8 @@ async function prepareApp() {
     })
   }
 
-  // Validasi session Django sebelum aplikasi ditampilkan.
-  await useAuthStore.getState().initialize()
+  // Jalankan validasi session secara paralel agar render awal UI tidak tertahan network round-trip.
+  useAuthStore.getState().initialize()
 }
 
 prepareApp().then(() => {

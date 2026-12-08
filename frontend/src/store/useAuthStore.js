@@ -27,6 +27,7 @@ export const useAuthStore = create((set) => ({
   user: null,
   isAuthenticated: false,
   isLoading: true,
+  isLoggingIn: false,
   error: null,
   isInitialized: false,
 
@@ -78,7 +79,7 @@ export const useAuthStore = create((set) => ({
 
   // Login menggunakan session Django.
   login: async (email, password) => {
-    set({ isLoading: true, error: null })
+    set({ isLoggingIn: true, error: null })
 
     try {
       const data = await authApi.login({ email, password })
@@ -92,6 +93,7 @@ export const useAuthStore = create((set) => ({
         user,
         isAuthenticated: true,
         isLoading: false,
+        isLoggingIn: false,
         isInitialized: true,
         error: null,
       })
@@ -107,6 +109,7 @@ export const useAuthStore = create((set) => ({
         user: null,
         isAuthenticated: false,
         isLoading: false,
+        isLoggingIn: false,
         isInitialized: true,
         error: detail,
       })

@@ -179,7 +179,7 @@ export function ManualInputCard({
                     disabled={isSubmitting}
                     placeholder={
                       field.key === 'tahun'
-                        ? '2025'
+                        ? '2026'
                         : field.type === 'text'
                         ? `Masukkan ${field.label.toLowerCase()}`
                         : '0 (atau kosongkan jika otomatis)'

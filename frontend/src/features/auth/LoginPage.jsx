@@ -21,7 +21,7 @@ export function LoginPage() {
   const [forgotEmail, setForgotEmail] = useState('')
   const [forgotSuccess, setForgotSuccess] = useState(false)
 
-  const { user, isAuthenticated, login, isLoading, error, clearError } = useAuthStore()
+  const { user, isAuthenticated, login, isLoggingIn, error, clearError } = useAuthStore()
   const navigate = useNavigate()
   const location = useLocation()
 
@@ -157,7 +157,7 @@ export function LoginPage() {
             variant="primary"
             size="lg"
             fullWidth
-            loading={isLoading}
+            loading={isLoggingIn}
             rightIcon={ArrowRight}
             className="py-3 mt-2 text-sm font-semibold rounded-xl bg-primary hover:bg-primary-600 shadow-md shadow-primary/20"
           >
