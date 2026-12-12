@@ -1,0 +1,382 @@
+{
+  "nama_sistem": "SITUAH",
+  "versi_deployment": "1.1.0",
+  "tanggal_export": "2026-12-11T20:54:37",
+  "python_version": "3.10.6",
+  "jumlah_model_utama": 5,
+  "jumlah_model_eksperimen": 9,
+  "jumlah_pkl": 14,
+  "jumlah_fitur": 12,
+  "jumlah_cluster": 2,
+  "jumlah_rule": 10,
+  "jumlah_skenario_topsis": 5,
+  "training_ulang": false,
+  "pipeline_inference_tersedia": true,
+  "api_tersedia": true,
+  "status_data": "SIMULASI_TEKNIS",
+  "layak_kebijakan_resmi": false,
+  "file": [
+    {
+      "file": "API/example_detail_bumi_ayu.json",
+      "ukuran_byte": 23338,
+      "sha256": "39451ca6ab2afed6de6501b5d595aa70e78ccb8947f59fb5cc652065c5a76657"
+    },
+    {
+      "file": "API/example_request.json",
+      "ukuran_byte": 34772,
+      "sha256": "7d492411de7799ac4ec46927a38a2bb3903daa2798b5bab827ad9141e71f7e24"
+    },
+    {
+      "file": "API/example_response_2026.json",
+      "ukuran_byte": 558539,
+      "sha256": "fc70817b6ed9cfc0d0bdbc54a3d425d2e68f3861eeca338d0ac52d83abe9b334"
+    },
+    {
+      "file": "API/main.py",
+      "ukuran_byte": 10048,
+      "sha256": "0832c059c75b0e5b814b70c7476e1ae4354a23667ee9bb0106e8745a476e492c"
+    },
+    {
+      "file": "API/openapi.json",
+      "ukuran_byte": 7215,
+      "sha256": "706d83e2dc9589dfb2da27a64d473ffba5e1a210c17cd7059f1c4c10f58f6897"
+    },
+    {
+      "file": "API/README_API.md",
+      "ukuran_byte": 1459,
+      "sha256": "dd95e91901c041aa105ef92559f8e81982c7dc23c5024e3c76c13855ffc0dce1"
+    },
+    {
+      "file": "AUDIT/SITUAH_Audit_API_49.csv",
+      "ukuran_byte": 968,
+      "sha256": "892a8ed712f0fa5f17926b712f105befb30703bb0439f8aaa79b715b3fe6ea6b"
+    },
+    {
+      "file": "AUDIT/SITUAH_Audit_Export_Model.csv",
+      "ukuran_byte": 685,
+      "sha256": "60f6d24d22a981a20f4ca80a3bf48f4dd263511857e1a80f7cff50ac6b735c96"
+    },
+    {
+      "file": "AUDIT/SITUAH_Audit_Inference_48.csv",
+      "ukuran_byte": 4110,
+      "sha256": "4e246debc5d3f44bf82a158cb893e8bc04fdbe8a3f6bf08dacac1e284e339c95"
+    },
+    {
+      "file": "AUDIT/SITUAH_Audit_Load_Clustering.csv",
+      "ukuran_byte": 4375,
+      "sha256": "456c4540f1d9a4ce76597a9cf637f175446ac48c0df88978b3b30888cccd6b70"
+    },
+    {
+      "file": "AUDIT/SITUAH_Audit_Load_Regresi.csv",
+      "ukuran_byte": 2829,
+      "sha256": "eeda3a120a688054006a8d32ff6682ad6835bf827f4c55798d359704739c079b"
+    },
+    {
+      "file": "AUDIT/SITUAH_Audit_Load_TOPSIS.csv",
+      "ukuran_byte": 58406,
+      "sha256": "cc4c3b2e2adbef46564400d7990fd99ef27f8ee9a17fd1f41aae0f86431cecd3"
+    },
+    {
+      "file": "AUDIT/SITUAH_Audit_Pipeline_47.csv",
+      "ukuran_byte": 620,
+      "sha256": "a224d2b00a65ce30f6c06d8e37aaaa9c6399159a379c3b09064ced03c1eef2ec"
+    },
+    {
+      "file": "AUDIT/SITUAH_Laporan_API_49.json",
+      "ukuran_byte": 379,
+      "sha256": "7761ef8490ac40375b09db302bd50585b0935868ab2409bec8ff7dec2e59b88e"
+    },
+    {
+      "file": "AUDIT/SITUAH_Laporan_Inference_48.json",
+      "ukuran_byte": 526,
+      "sha256": "4591c9d56b26b26479650d6900f7ac3c6175e2e87e0f200cbe3c9534cc666cc4"
+    },
+    {
+      "file": "AUDIT/SITUAH_Registry_Model_Deployment.csv",
+      "ukuran_byte": 1598,
+      "sha256": "d8209551e9287df9d8f0ebfcfe0794ca837e3ac67709e8fbceb19dbe272a2848"
+    },
+    {
+      "file": "AUDIT/SITUAH_Ringkasan_Inference_Tahunan.csv",
+      "ukuran_byte": 485,
+      "sha256": "d069fb090658aa26bd8c27c6fc781f3a8b77aa6e3f1d0ed815df52033e1ea241"
+    },
+    {
+      "file": "AUDIT/SITUAH_Status_Model_Eksperimen.csv",
+      "ukuran_byte": 676,
+      "sha256": "d09d7c9245faeb4e366d99198ec217dadd42af3dfccf5d4e352f41c35c62be26"
+    },
+    {
+      "file": "AUDIT/SITUAH_Test_Estimasi.csv",
+      "ukuran_byte": 264,
+      "sha256": "b953867fd0739066e7e460d78e5c45117269a2b1b5e94ced2861a6afa1ddfc62"
+    },
+    {
+      "file": "AUDIT/SITUAH_Test_Input_Invalid.csv",
+      "ukuran_byte": 896,
+      "sha256": "c1af7a900c10afb59e02acf8684a1e9447673f3f2cfb4aa74119a3c07a349a7c"
+    },
+    {
+      "file": "AUDIT/SITUAH_Test_Skenario_TOPSIS.csv",
+      "ukuran_byte": 300,
+      "sha256": "143df88b574752a3af13f6df1f36923c9798daad87f87e9fade41668a9920887"
+    },
+    {
+      "file": "EXAMPLES/input_indikator_2023.csv",
+      "ukuran_byte": 8780,
+      "sha256": "837f65fd30f65f46018a44c326c3c532a8b50585cf23a0796ff27b6d5a23de8c"
+    },
+    {
+      "file": "EXAMPLES/input_indikator_2024.csv",
+      "ukuran_byte": 8746,
+      "sha256": "696041d3c4ac002e01765134d5e3a57907f8474c168d878b51469f9a3e715da5"
+    },
+    {
+      "file": "EXAMPLES/input_indikator_2025.csv",
+      "ukuran_byte": 9294,
+      "sha256": "3c8b8c743b2244a4c2be77de12b3017d9b8bee5b9d7da770edc9a696aec13def"
+    },
+    {
+      "file": "EXAMPLES/input_indikator_2026.csv",
+      "ukuran_byte": 8813,
+      "sha256": "bf2982946bd6b953bc32b648cd1f499cd675c747f8f8c30873ed6cc15b203f90"
+    },
+    {
+      "file": "EXAMPLES/output_analisis_2026.csv",
+      "ukuran_byte": 12110,
+      "sha256": "b21c3cc858e310db8f77f3dbbf9a0d1c04d4eb6ae969b0362b1bc136d6cd0c1d"
+    },
+    {
+      "file": "EXAMPLES/output_analisis_2026.json",
+      "ukuran_byte": 34708,
+      "sha256": "a143c6e9c6ca9ab7a64987f9569fc41862ad1757da6e1cc7b899966536768734"
+    },
+    {
+      "file": "EXAMPLES/output_indikator_2026.csv",
+      "ukuran_byte": 86757,
+      "sha256": "ff9b315955359e5d897d6e58082935d64f01032a361b0e2f84b42f1921097c81"
+    },
+    {
+      "file": "EXAMPLES/output_indikator_2026.json",
+      "ukuran_byte": 220153,
+      "sha256": "be9df8ddb8e4f5406ca222c32ab087b27ccad9f42a56fe123d0393a977de6d78"
+    },
+    {
+      "file": "EXAMPLES/output_ranking_skenario_2026.csv",
+      "ukuran_byte": 20254,
+      "sha256": "eee4934f9ca752a505388f58c988978274b8949b4fc15169c76bf9e71ebb07b4"
+    },
+    {
+      "file": "EXAMPLES/output_ranking_skenario_2026.json",
+      "ukuran_byte": 53337,
+      "sha256": "5da0ce4692b886c8c155598351b8aa9161424ee012f6096d4f19dacf664c7924"
+    },
+    {
+      "file": "EXAMPLES/output_rekomendasi_2026.csv",
+      "ukuran_byte": 67849,
+      "sha256": "fd19fc7b09b05deba952965664994ab9a21d907897d34380c7ab3b907f10ba95"
+    },
+    {
+      "file": "EXAMPLES/output_rekomendasi_2026.json",
+      "ukuran_byte": 149399,
+      "sha256": "cafc375811404a7e91e04c875cb8a64262df27925bf9110dda49888fdf9a397c"
+    },
+    {
+      "file": "EXAMPLES/output_sektor_2026.csv",
+      "ukuran_byte": 10137,
+      "sha256": "a863eb99d1fe48b830b8da0bd17752ad0afc59f768ce40d8960a358d3550d3c5"
+    },
+    {
+      "file": "EXAMPLES/output_sektor_2026.json",
+      "ukuran_byte": 40096,
+      "sha256": "47ee28f06c0ecf33bf3b72dc989e910055dd536a36371e91eb234a8824dce5c3"
+    },
+    {
+      "file": "EXAMPLES/reproduksi_analisis_2023_2026.csv",
+      "ukuran_byte": 47988,
+      "sha256": "6caf2604dec5b2d605ca335ff53678138fe5b75aabbc8416f3dc6203f88c2ecb"
+    },
+    {
+      "file": "EXAMPLES/reproduksi_analisis_2023_2026.json",
+      "ukuran_byte": 139587,
+      "sha256": "543565b99475ae9961c9e29a681c4deaa26de7af8b324ed1cafa1eb72749b37f"
+    },
+    {
+      "file": "EXAMPLES/reproduksi_indikator_2023_2026.csv",
+      "ukuran_byte": 346686,
+      "sha256": "34c6ecc1a207870b48f9af0d36294e095edfc66d893b4a7279db3ee5cfa95b30"
+    },
+    {
+      "file": "EXAMPLES/reproduksi_indikator_2023_2026.json",
+      "ukuran_byte": 880920,
+      "sha256": "73c8837f6035c4b94b1f2f218ec9e9993f8e6d00d6588cc404f1409f8688180b"
+    },
+    {
+      "file": "EXAMPLES/reproduksi_ranking_skenario_2023_2026.csv",
+      "ukuran_byte": 80609,
+      "sha256": "cff45126e4784c2652d3fee48864d3a516678c2337474cbb7add432d46b4dcee"
+    },
+    {
+      "file": "EXAMPLES/reproduksi_ranking_skenario_2023_2026.json",
+      "ukuran_byte": 213336,
+      "sha256": "47cb8c97335fa2a7b5464d7e7116e49050c186b61fe71e6e8f385b2545b3006e"
+    },
+    {
+      "file": "EXAMPLES/reproduksi_rekomendasi_2023_2026.csv",
+      "ukuran_byte": 293166,
+      "sha256": "c9a89f327677538d8d4005dfaa4b28f90099e011a6a8976211782890723c1cba"
+    },
+    {
+      "file": "EXAMPLES/reproduksi_rekomendasi_2023_2026.json",
+      "ukuran_byte": 649644,
+      "sha256": "590f610455918a828b883e090a6fa193c30035dfad0ef4b78174dbd493589f61"
+    },
+    {
+      "file": "EXAMPLES/reproduksi_sektor_2023_2026.csv",
+      "ukuran_byte": 40570,
+      "sha256": "e04ab5b979437349493cb0a761f04a85df4a511c1f891feed33d4b7eee57a273"
+    },
+    {
+      "file": "EXAMPLES/reproduksi_sektor_2023_2026.json",
+      "ukuran_byte": 160792,
+      "sha256": "4a230f7c8ed618e0dd0238cc35e592a44aa21161e5237937451b2abc93da5794"
+    },
+    {
+      "file": "EXPERIMENTAL/a_multiple_linear_regression.pkl",
+      "ukuran_byte": 1738,
+      "sha256": "63ca10fd7a91ab0b0aff12d59f90a0ec4952a6f50738e40e08ab6d52a813c0f6"
+    },
+    {
+      "file": "EXPERIMENTAL/a_random_forest_regressor.pkl",
+      "ukuran_byte": 32844,
+      "sha256": "1a09dfd2fe096215576f64fded77184bd256e4c3504e29c778416b3dff024a00"
+    },
+    {
+      "file": "EXPERIMENTAL/a_ridge_regression.pkl",
+      "ukuran_byte": 1654,
+      "sha256": "180000f3727bb20f50a775c6f7fdfa5de2b6b11b7f680f6b8c1a8bca80fadccb"
+    },
+    {
+      "file": "EXPERIMENTAL/a_xgboost_regressor.pkl",
+      "ukuran_byte": 5369,
+      "sha256": "2820797383f408ed8658f13fd7c45b706a1ebc91985a62e2b692166b1809d35a"
+    },
+    {
+      "file": "EXPERIMENTAL/b_lag_only_linear_regression.pkl",
+      "ukuran_byte": 1018,
+      "sha256": "9c5106b6c6cef816d77ca6767ad27306f19f79a31b0d914b3ad99fff923b8363"
+    },
+    {
+      "file": "EXPERIMENTAL/b_linear_regression_lag.pkl",
+      "ukuran_byte": 1801,
+      "sha256": "4366c7541d8145259275ebb3bc37b32709c26ba6c3c477ed1751141ed87a5542"
+    },
+    {
+      "file": "EXPERIMENTAL/b_random_forest_lag.pkl",
+      "ukuran_byte": 39569,
+      "sha256": "b66eec9584ba4a6a54e3dd3a2dbb60ef89542459e909686afebe507c61f9738d"
+    },
+    {
+      "file": "EXPERIMENTAL/b_ridge_regression_lag.pkl",
+      "ukuran_byte": 1733,
+      "sha256": "fe1e0d83088230946e5a242d08de2ae20d6e94cc090108c6989fb9607d29210a"
+    },
+    {
+      "file": "EXPERIMENTAL/b_xgboost_lag.pkl",
+      "ukuran_byte": 7556,
+      "sha256": "b2ddcbb79f1ed483400f914877f67e9ac5ad167f17b302ea7d8b1c1b0970298b"
+    },
+    {
+      "file": "MODELS/clustering.pkl",
+      "ukuran_byte": 3883,
+      "sha256": "26e3f1e7a264dde65b31eba420c6124ce6029d36c564f64edf280d8fdb57e9e8"
+    },
+    {
+      "file": "MODELS/profiling.pkl",
+      "ukuran_byte": 1486,
+      "sha256": "ecf4f418a681f0a1b0c8b572a1ddd560d507b128fbb51f29ee6bbc84c691a6f9"
+    },
+    {
+      "file": "MODELS/recommendation.pkl",
+      "ukuran_byte": 1723,
+      "sha256": "3140130de1dd0b015cd3eaf4cceae3ba93ed45124c73fefd00787dd692ed49a4"
+    },
+    {
+      "file": "MODELS/regression.pkl",
+      "ukuran_byte": 848,
+      "sha256": "e4ca9a206f06277d62e543c4368f170031c536cfb669bedd70d64f1c9c2b2eb4"
+    },
+    {
+      "file": "MODELS/topsis.pkl",
+      "ukuran_byte": 1917,
+      "sha256": "1f4bd156e77cb22a9bbf37a5e6413f78cb65a73727fc7da16b8142755ef88ab4"
+    },
+    {
+      "file": "PARAMETERS/environment.json",
+      "ukuran_byte": 367,
+      "sha256": "425ed73eaaf3e5c798aee5f24405ef82fb024dc21339410573c2481c1ec3d98c"
+    },
+    {
+      "file": "PARAMETERS/feature_columns.json",
+      "ukuran_byte": 1020,
+      "sha256": "7fa4ea5d32fdd032b216ae304126571c64e1f511bc39c7a2627298547f2bcd52"
+    },
+    {
+      "file": "PARAMETERS/knowledge_base.json",
+      "ukuran_byte": 6707,
+      "sha256": "0bfc57b83add7c1564b1b940a8c4fa8b8aba2dbb8d42699abe0a9b17e600fd79"
+    },
+    {
+      "file": "PARAMETERS/mean_change.json",
+      "ukuran_byte": 192,
+      "sha256": "9e4f0322c62adfa1328f3124785318baa68eefd9c7ca7a42a549cf0da67d8cfb"
+    },
+    {
+      "file": "PARAMETERS/model_registry.json",
+      "ukuran_byte": 3514,
+      "sha256": "49a5b34ed981ea74c9aa4d2d0806d9d2f541d830128368aa1ae2c2dd427442bf"
+    },
+    {
+      "file": "PARAMETERS/parameter_scaler.json",
+      "ukuran_byte": 2538,
+      "sha256": "4ceb01bc9e7be9606fa5f983b276490d2ff26e3251854a2541d2e776ccdfc4c5"
+    },
+    {
+      "file": "PARAMETERS/parameter_sistem.json",
+      "ukuran_byte": 53249,
+      "sha256": "9db65e35fa7edaabd45e7eed66cb0711e9b8211588810a4f1790b9381f2114f0"
+    },
+    {
+      "file": "PARAMETERS/wilayah.json",
+      "ukuran_byte": 7775,
+      "sha256": "cb230e77dd085f78e35b32d4079c7f2ea3ae28f93ece74924d36e61dc027b7b9"
+    },
+    {
+      "file": "PIPELINE/situah_engine.py",
+      "ukuran_byte": 20079,
+      "sha256": "91b792d559087bfce4bdd46374990065f576cb4a8f66f275821b9f2917a01778"
+    },
+    {
+      "file": "README.md",
+      "ukuran_byte": 3350,
+      "sha256": "302d4d61d7144562945455943f5e4a49f9537c962e7ac44a7ea7aaee79e585da"
+    },
+    {
+      "file": "requirements.txt",
+      "ukuran_byte": 118,
+      "sha256": "3f4bf594356be0899dfe47fe110aa256b879a095764407120b95df7e79e9cce3"
+    },
+    {
+      "file": "requirements_api.txt",
+      "ukuran_byte": 86,
+      "sha256": "dadf0af180e0295fdfa6b7e0238a4ca3a6c9ed8b5a828175328d12babafd02ac"
+    }
+  ],
+  "tanggal_export_final": "2026-12-11T21:13:35",
+  "jumlah_endpoint_api": 6,
+  "jumlah_audit_cell46_49": 132,
+  "server_live_diuji": false,
+  "website_terintegrasi": false,
+  "preprocessing_data_mentah_tersedia": false,
+  "diagnostik_profil_lengkap": false
+}

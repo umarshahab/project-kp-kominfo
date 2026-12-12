@@ -19,6 +19,16 @@ import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 
 const RULE_LABELS = {
+  'R-P01': 'Pencegahan Putus Sekolah',
+  'R-P02': 'Penjangkauan Anak Tidak Sekolah',
+  'R-K01': 'Pelayanan Kesehatan Balita',
+  'R-K02': 'Pemeriksaan Kehamilan ANC6',
+  'R-K03': 'Kepesertaan JKN Aktif',
+  'R-K04': 'Imunisasi Dasar Lengkap',
+  'R-E01': 'Ketahanan Ekonomi Rumah Tangga',
+  'R-S01': 'Penanganan Anak & Lansia Terlantar',
+  'R-S02': 'Perluasan Layanan Terlantar',
+  'R-S03': 'Dukungan Penyandang Disabilitas',
   PENDIDIKAN_GAP: 'Kesenjangan Sarana Pendidikan',
   OUTLIER_KECAMATAN: 'Outlier Tingkat Kecamatan',
   OUTLIER_KELURAHAN: 'Outlier Tingkat Kelurahan',
@@ -52,14 +62,14 @@ function getStatusMeta(status) {
 
 function formatSumberAnalisis(raw) {
   if (!raw) return ''
-  if (raw === 'RULE_BASED_ENGINE_P6') return 'Rule-Based Engine (P6)'
-  if (raw === 'KMEANS_D_RESIDUAL_K2') return 'Model K-Means (D-Residual K2)'
+  if (raw === 'SITUAH_RULE_ENGINE_TOPSIS') return 'SITUAH Rule Engine + TOPSIS'
+  if (raw === 'RULE_BASED_ENGINE_P6') return 'Rule-Based Engine'
   return raw.replace(/_/g, ' ')
 }
 
 /**
- * Memecah teks deskripsi terstruktur dari Rule-Based Engine P6
- * menjadi bagian yang rapi agar tidak menumpuk dalam satu blok teks.
+ * Memecah teks deskripsi terstruktur dari SITUAH Rule Engine + TOPSIS
+ * menjadi bagian yang rapi agar mudah dibaca instansi.
  */
 function parseRecommendationDescription(rawText = '') {
   const text = String(rawText || '').trim()
@@ -81,6 +91,17 @@ function parseRecommendationDescription(rawText = '') {
     const line = rawLine.trim()
     if (!line) continue
 
+    const situahHeader = line.match(
+      /^ID Rekomendasi:\s*([A-Za-z0-9_-]+)\s*\|\s*Rule:\s*([A-Za-z0-9_-]+)(?:\s*\(([^)]+)\))?/i
+    )
+    if (situahHeader) {
+      findingId = situahHeader[1]
+      ruleCode = situahHeader[2]
+      if (situahHeader[3]) statusAnalisis = situahHeader[3]
+      activeSection = null
+      continue
+    }
+
     const idMatch = line.match(/^ID Temuan:\s*([A-Za-z0-9_-]+)(?:\s*\(([^)]+)\))?/i)
     if (idMatch) {
       findingId = idMatch[1]
@@ -89,10 +110,10 @@ function parseRecommendationDescription(rawText = '') {
       continue
     }
 
-    const analisisMatch = line.match(/^Hasil analisis:\s*(.*)$/i)
-    if (analisisMatch) {
+    const alasanMatch = line.match(/^(?:Alasan|Hasil analisis):\s*(.*)$/i)
+    if (alasanMatch) {
       activeSection = 'analisis'
-      if (analisisMatch[1]) hasilAnalisis.push(analisisMatch[1])
+      if (alasanMatch[1]) hasilAnalisis.push(alasanMatch[1])
       continue
     }
 
@@ -101,14 +122,21 @@ function parseRecommendationDescription(rawText = '') {
       continue
     }
 
-    const indikatorMatch = line.match(/^Indikator pemicu:\s*(.*)$/i)
+    const indikatorMatch = line.match(/^Indikator(?:\s+pemicu|\s*\([^)]+\))?:\s*(.*)$/i)
     if (indikatorMatch) {
-      indikatorPemicu = indikatorMatch[1].trim()
+      indikatorPemicu = line
       activeSection = 'indikator'
       continue
     }
 
-    const tindakMatch = line.match(/^Rekomendasi tindak lanjut:\s*(.*)$/i)
+    const topsisMatch = line.match(/^Peringkat TOPSIS[^:]*:\s*(.*)$/i)
+    if (topsisMatch) {
+      hasilAnalisis.push(line)
+      activeSection = null
+      continue
+    }
+
+    const tindakMatch = line.match(/^(?:Usulan Tindakan|Rekomendasi tindak lanjut):\s*(.*)$/i)
     if (tindakMatch) {
       activeSection = 'tindak'
       if (tindakMatch[1]) tindakLanjut.push(tindakMatch[1])

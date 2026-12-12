@@ -248,7 +248,7 @@ export function DashboardPage() {
                 <CardTitle>Tren Indikator</CardTitle>
               </div>
               <span className="text-[11px] font-medium text-gray-500 bg-gray-100 px-2 py-0.5 rounded">
-                7 Kecamatan • 2026
+                2023–2026 • Kota Dumai
               </span>
             </CardHeader>
             <CardContent className="p-5 flex-1 flex flex-col md:flex-row gap-5">
@@ -348,7 +348,7 @@ export function DashboardPage() {
                 <Share2 className="w-4 h-4 text-primary" />
                 <CardTitle>Correlation</CardTitle>
               </div>
-              <span className="text-[11px] text-gray-400">Terhadap Rasio Bansos</span>
+              <span className="text-[11px] text-gray-400">Terhadap Kemiskinan (SITUAH)</span>
             </CardHeader>
             <CardContent className="p-5 flex-1">
               {correlationQuery.isLoading ? (
@@ -679,11 +679,11 @@ export function DashboardPage() {
       </Card>
       </div>
 
-      {/* 7. Ringkasan Model AI (K-Means Satu-satunya AI) */}
+      {/* 7. Ringkasan Model AI SITUAH v1.1.0 */}
       <div ref={mlSectionRef}>
         {shouldLoadMl ? (
           <Suspense fallback={<Skeleton className="h-44 w-full rounded-card" />}>
-            <MLSummaryCard />
+            <MLSummaryCard tahun={selectedYear} />
           </Suspense>
         ) : (
           <Skeleton className="h-44 w-full rounded-card" />

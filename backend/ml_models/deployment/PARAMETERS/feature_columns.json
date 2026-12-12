@@ -1,0 +1,33 @@
+{
+  "jumlah_fitur": 12,
+  "urutan_fitur": [
+    "pendidikan__rasio_putus_tercatat_pct",
+    "pendidikan__rasio_anak_tidak_sekolah_pct",
+    "kesehatan__cakupan_balita_terlayani_pct",
+    "kesehatan__cakupan_anc6_pct",
+    "kesehatan__cakupan_jkn_aktif_pct",
+    "kesehatan__cakupan_imunisasi_dasar_lengkap_pct",
+    "ekonomi__pendapatan_indikator_rp",
+    "ekonomi__rasio_pengeluaran_pendapatan_pct",
+    "sosial__total_terlantar_per_1000_penduduk",
+    "sosial__cakupan_layanan_terlantar_pct",
+    "sosial__disabilitas_tercatat_per_1000_penduduk",
+    "sosial__pekerja_sosial_per_10000_penduduk"
+  ],
+  "multiplier_bobot": [
+    1.224744871391589,
+    1.224744871391589,
+    0.8660254037844386,
+    0.8660254037844386,
+    0.8660254037844386,
+    0.8660254037844386,
+    1.224744871391589,
+    1.224744871391589,
+    0.8660254037844386,
+    0.8660254037844386,
+    0.8660254037844386,
+    0.8660254037844386
+  ],
+  "skenario_bobot": "SEKTOR_SETARA",
+  "standardisasi": "StandardScaler"
+}

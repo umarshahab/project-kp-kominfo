@@ -1,0 +1,88 @@
+{
+  "metode": "StandardScaler",
+  "tingkat_wilayah": "Kelurahan",
+  "tahun_referensi": [
+    2023,
+    2024,
+    2025
+  ],
+  "jumlah_observasi_referensi": 108,
+  "jumlah_fitur": 12,
+  "urutan_fitur": [
+    "pendidikan__rasio_putus_tercatat_pct",
+    "pendidikan__rasio_anak_tidak_sekolah_pct",
+    "kesehatan__cakupan_balita_terlayani_pct",
+    "kesehatan__cakupan_anc6_pct",
+    "kesehatan__cakupan_jkn_aktif_pct",
+    "kesehatan__cakupan_imunisasi_dasar_lengkap_pct",
+    "ekonomi__pendapatan_indikator_rp",
+    "ekonomi__rasio_pengeluaran_pendapatan_pct",
+    "sosial__total_terlantar_per_1000_penduduk",
+    "sosial__cakupan_layanan_terlantar_pct",
+    "sosial__disabilitas_tercatat_per_1000_penduduk",
+    "sosial__pekerja_sosial_per_10000_penduduk"
+  ],
+  "parameter_fitur": [
+    {
+      "fitur": "pendidikan__rasio_putus_tercatat_pct",
+      "mean": 1.0024421734555935,
+      "scale": 0.2591378338501157
+    },
+    {
+      "fitur": "pendidikan__rasio_anak_tidak_sekolah_pct",
+      "mean": 5.003809877778132,
+      "scale": 1.3708964257460239
+    },
+    {
+      "fitur": "kesehatan__cakupan_balita_terlayani_pct",
+      "mean": 81.1812032611392,
+      "scale": 8.637523988616516
+    },
+    {
+      "fitur": "kesehatan__cakupan_anc6_pct",
+      "mean": 80.72774855994776,
+      "scale": 7.8280578263493625
+    },
+    {
+      "fitur": "kesehatan__cakupan_jkn_aktif_pct",
+      "mean": 83.44966183250747,
+      "scale": 6.089622549927152
+    },
+    {
+      "fitur": "kesehatan__cakupan_imunisasi_dasar_lengkap_pct",
+      "mean": 73.68194164354944,
+      "scale": 3.3269854866948863
+    },
+    {
+      "fitur": "ekonomi__pendapatan_indikator_rp",
+      "mean": 1993250.0,
+      "scale": 303152.1169619611
+    },
+    {
+      "fitur": "ekonomi__rasio_pengeluaran_pendapatan_pct",
+      "mean": 82.32601688151583,
+      "scale": 5.20426592376327
+    },
+    {
+      "fitur": "sosial__total_terlantar_per_1000_penduduk",
+      "mean": 5.069220392439575,
+      "scale": 1.4007949486823568
+    },
+    {
+      "fitur": "sosial__cakupan_layanan_terlantar_pct",
+      "mean": 63.307717824576585,
+      "scale": 10.647810460650168
+    },
+    {
+      "fitur": "sosial__disabilitas_tercatat_per_1000_penduduk",
+      "mean": 20.695279157497357,
+      "scale": 5.281629688527766
+    },
+    {
+      "fitur": "sosial__pekerja_sosial_per_10000_penduduk",
+      "mean": 2.06784164848972,
+      "scale": 1.6450896947597304
+    }
+  ],
+  "status": "SIMULASI_TEKNIS"
+}

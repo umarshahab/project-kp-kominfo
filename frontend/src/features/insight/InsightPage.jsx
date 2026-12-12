@@ -13,12 +13,17 @@ import { InsightSintesisCard } from './InsightSintesisCard'
 import { InsightTrendsChart } from './InsightTrendsChart'
 import { InsightSectorBreakdown } from './InsightSectorBreakdown'
 
-const formatNumber = (value) => Number(value || 0).toLocaleString('id-ID')
+const formatDec = (value, digits = 3) =>
+  Number(value ?? 0).toLocaleString('id-ID', {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  })
 
 export function InsightPage() {
   const queryClient = useQueryClient()
   const { addToast } = useUIStore()
   const [selectedCategory, setSelectedCategory] = useState('Semua Kategori')
+  const [selectedYear, setSelectedYear] = useState('2026')
   const [clusterFilter, setClusterFilter] = useState('SEMUA')
   const [showDetails, setShowDetails] = useState(false)
   const [isRefreshing, setIsRefreshing] = useState(false)
@@ -31,15 +36,24 @@ export function InsightPage() {
     error,
     refetch,
   } = useQuery({
-    queryKey: ['insights', selectedCategory],
-    queryFn: () => insightsApi.getInsights({ kategori: selectedCategory }),
+    queryKey: ['insights', selectedCategory, selectedYear],
+    queryFn: () =>
+      insightsApi.getInsights({
+        kategori: selectedCategory,
+        tahun: selectedYear,
+      }),
     retry: false,
     refetchOnWindowFocus: false,
   })
 
+  const availableYears = insightsData?.tahun_tersedia?.length
+    ? [...insightsData.tahun_tersedia].sort((a, b) => Number(b) - Number(a))
+    : [2026, 2025, 2024, 2023]
+
   const filteredKelurahan = useMemo(() => {
     const list = insightsData?.daftar_kelurahan || []
     if (clusterFilter === 'OUTLIER') return list.filter((item) => item.is_outlier)
+    if (clusterFilter === 'TOP10') return list.filter((item) => item.masuk_top_10)
     if (clusterFilter === 'C1' || clusterFilter === 'C2') {
       return list.filter((item) => item.cluster === clusterFilter)
     }
@@ -53,9 +67,10 @@ export function InsightPage() {
     try {
       const fresh = await insightsApi.getInsights({
         kategori: selectedCategory,
+        tahun: selectedYear,
         refresh: 1,
       })
-      queryClient.setQueryData(['insights', selectedCategory], fresh)
+      queryClient.setQueryData(['insights', selectedCategory, selectedYear], fresh)
 
       const elapsed = Date.now() - startTime
       if (elapsed < 650) {
@@ -64,7 +79,7 @@ export function InsightPage() {
       addToast({
         type: 'success',
         title: 'Insight Berhasil Disegarkan',
-        message: 'Data insight terbaru dari model dan database telah dimuat.',
+        message: `Data insight SITUAH tahun ${selectedYear} telah diperbarui.`,
       })
     } catch {
       addToast({
@@ -89,14 +104,15 @@ export function InsightPage() {
       const findings = insightsData?.temuanSektor || []
 
       const summaryText = [
-        'RINGKASAN EKSEKUTIF INSIGHT ANALITIK KOTA DUMAI',
+        `RINGKASAN EKSEKUTIF INSIGHT ANALITIK KOTA DUMAI (${insightsData.tahun || selectedYear})`,
         '--------------------------------------------------',
         `Kategori Filter: ${selectedCategory}`,
-        `Model AI: ${insightsData.model || '-'} (Hanya Klaster K-Means memakai AI)`,
+        `Model: ${insightsData.model || '-'}`,
         '',
-        '1. DISTRIBUSI KLASTER K-MEANS (36 KELURAHAN):',
-        `   - C1 (${c1.jumlah ?? 0} kelurahan): cenderung lebih tinggi dari prediksi penduduk`,
-        `   - C2 (${c2.jumlah ?? 0} kelurahan): cenderung lebih rendah dari prediksi penduduk`,
+        '1. DISTRIBUSI KLASTER K-MEANS & TOPSIS (36 KELURAHAN):',
+        `   - C01 / C1 (${c1.jumlah ?? 0} kelurahan; ${c1.persentase ?? 0}%)`,
+        `   - C02 / C2 (${c2.jumlah ?? 0} kelurahan; ${c2.persentase ?? 0}%)`,
+        `   - Prioritas #1 TOPSIS: ${insightsData?.kpis?.topsisPrioritas?.nilai || '-'}`,
         '',
         '2. TENAGA KERJA & PENDIDIKAN SD-SMP:',
         tk.tersedia
@@ -105,7 +121,7 @@ export function InsightPage() {
         sd.tersedia
           ? `   - Kerusakan SD-SMP Kota: ${sd.persen_rusak_kota}% (${sd.total_ruang_rusak}/${sd.total_ruang_kelas} ruang)`
           : '   - Kerusakan SD-SMP: belum tersedia',
-        `   - Outlier: ${outlier.jumlah_kelurahan ?? 0} kelurahan (${outlier.jumlah_flag ?? 0} flag)`,
+        `   - Anomali Z-Score: ${outlier.jumlah_kelurahan ?? 0} kelurahan (${outlier.jumlah_flag ?? 0} flag)`,
         '',
         '3. TEMUAN SEKTOR:',
         ...findings.map((f, idx) => `   ${idx + 1}. [${f.kategori}] ${f.judul} — ${f.deskripsi}`),
@@ -115,7 +131,7 @@ export function InsightPage() {
       const url = window.URL.createObjectURL(blob)
       const link = document.createElement('a')
       link.href = url
-      link.download = 'Ringkasan_Insight_Dumai.txt'
+      link.download = `Ringkasan_Insight_Dumai_${insightsData.tahun || selectedYear}.txt`
       document.body.appendChild(link)
       link.click()
       link.remove()
@@ -132,7 +148,7 @@ export function InsightPage() {
 
   return (
     <div className="space-y-5">
-      {/* 1. Header (Sesuai Mockup Figma Insight) */}
+      {/* 1. Header */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-gray-200">
         <div>
           <div className="flex items-center gap-2">
@@ -142,11 +158,24 @@ export function InsightPage() {
             <Badge variant="neutral" size="xs">Semua Role</Badge>
           </div>
           <p className="text-xs text-gray-500 mt-1">
-            Temuan ringkas dari klaster AI K-Means dan perhitungan data sektoral Kota Dumai.
+            Temuan ringkas dari model multisektor SITUAH v1.1.0 (K-Means, Profiling, Rule-Based, TOPSIS) Kota Dumai.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <select
+            aria-label="Filter Tahun Insight"
+            value={selectedYear}
+            onChange={(e) => setSelectedYear(e.target.value)}
+            className="h-8 text-xs font-medium border border-gray-300 rounded-lg px-2.5 bg-white text-gray-700"
+          >
+            {availableYears.map((yr) => (
+              <option key={yr} value={String(yr)}>
+                Tahun {yr}
+              </option>
+            ))}
+          </select>
+
           <select
             aria-label="Filter Kategori Sektor"
             value={selectedCategory}
@@ -154,11 +183,11 @@ export function InsightPage() {
             className="h-8 text-xs font-medium border border-gray-300 rounded-lg px-2.5 bg-white text-gray-700"
           >
             <option value="Semua Kategori">Semua Kategori</option>
+            <option value="Pendidikan">Pendidikan</option>
+            <option value="Kesehatan">Kesehatan</option>
+            <option value="Kemiskinan">Ekonomi & Kemiskinan</option>
             <option value="Sosial">Sosial & Klaster</option>
             <option value="Tenaga Kerja">Tenaga Kerja</option>
-            <option value="Pendidikan">Pendidikan (SD–SMP)</option>
-            <option value="Kesehatan">Kesehatan</option>
-            <option value="Kependudukan">Kependudukan</option>
           </select>
 
           <Button
@@ -203,17 +232,18 @@ export function InsightPage() {
         </div>
       ) : (
         <>
-          {/* 2. 2 Highlight Cards Row (Sesuai Mockup Figma) */}
+          {/* 2. 2 Highlight Cards Row */}
           <InsightKPIs
             sorotanUtama={insightsData?.sorotanUtama}
             kpis={insightsData?.kpis}
           />
 
-          {/* 3. Kesimpulan & Rekomendasi Utama (Sesuai Mockup Figma) */}
+          {/* 3. Kesimpulan & Rekomendasi Utama */}
           <InsightSintesisCard sintesis={insightsData?.sintesisKebijakan} />
 
-          {/* 4. Tren & Perbandingan Indikator Ringkas */}
+          {/* 4. Tren & Perbandingan 12 Indikator */}
           <InsightTrendsChart
+            tahun={insightsData?.tahun || selectedYear}
             distribusiCluster={insightsData?.distribusi_cluster}
             perbandinganIndikator={insightsData?.perbandingan_indikator}
             pendidikanSd={insightsData?.ringkasan_sektoral?.pendidikan_sd}
@@ -221,7 +251,7 @@ export function InsightPage() {
             tenagaKerja={insightsData?.ringkasan_sektoral?.tenaga_kerja}
           />
 
-          {/* 5. Collapsible Sector & 36 Kelurahan Details (Permudah tampilan awal) */}
+          {/* 5. Collapsible Sector & 36 Kelurahan Details */}
           <div>
             <Button
               variant="secondary"
@@ -246,7 +276,7 @@ export function InsightPage() {
                         <MapPin className="w-4 h-4 text-primary" />
                         <div>
                           <h3 className="text-sm font-semibold text-gray-900">
-                            Rincian 36 Kelurahan (Klaster AI & Outlier)
+                            Rincian 36 Kelurahan (Klaster AI, TOPSIS & Skor Kebutuhan Sektor)
                           </h3>
                           <p className="text-xs text-gray-500">
                             Menampilkan {filteredKelurahan.length} dari {insightsData?.jumlah_kelurahan || 0} kelurahan
@@ -260,9 +290,10 @@ export function InsightPage() {
                         className="h-8 text-xs font-medium border border-gray-300 rounded-lg px-2.5 bg-white text-gray-700"
                       >
                         <option value="SEMUA">Semua Kelurahan (36)</option>
-                        <option value="C1">Cluster C1</option>
-                        <option value="C2">Cluster C2</option>
-                        <option value="OUTLIER">Hanya Outlier</option>
+                        <option value="TOP10">Top 10 Prioritas TOPSIS</option>
+                        <option value="C1">Cluster C01 (C1)</option>
+                        <option value="C2">Cluster C02 (C2)</option>
+                        <option value="OUTLIER">Hanya Anomali Z-Score</option>
                       </select>
                     </div>
 
@@ -270,50 +301,58 @@ export function InsightPage() {
                       <table className="w-full text-left text-xs">
                         <thead>
                           <tr className="border-b border-gray-200 text-2xs font-semibold text-gray-500 uppercase">
+                            <th className="py-2 pr-3">Rank</th>
                             <th className="py-2 pr-3">Kelurahan</th>
                             <th className="py-2 pr-3">Kecamatan</th>
                             <th className="py-2 pr-3">Klaster</th>
-                            <th className="py-2 pr-3 text-right">Penduduk</th>
-                            <th className="py-2 pr-3 text-right">PBI-JK</th>
-                            <th className="py-2 pr-3 text-right">PKH</th>
-                            <th className="py-2 pr-3 text-right">Sembako</th>
-                            <th className="py-2 pr-3 text-right">Disabilitas</th>
-                            <th className="py-2">Outlier</th>
+                            <th className="py-2 pr-3 text-right">TOPSIS</th>
+                            <th className="py-2 pr-3">Sektor Dominan</th>
+                            <th className="py-2 pr-3 text-right">Pend.</th>
+                            <th className="py-2 pr-3 text-right">Kes.</th>
+                            <th className="py-2 pr-3 text-right">Ekon.</th>
+                            <th className="py-2 pr-3 text-right">Sos.</th>
+                            <th className="py-2">Indikator Menonjol</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-gray-100">
                           {filteredKelurahan.map((row) => (
                             <tr key={row.kode_wilayah} className="hover:bg-slate-50/70">
+                              <td className="py-2 pr-3 font-mono font-semibold text-gray-700">
+                                #{row.peringkat_topsis ?? '-'}
+                              </td>
                               <td className="py-2 pr-3 font-medium text-gray-900">{row.nama_kelurahan}</td>
                               <td className="py-2 pr-3 text-gray-600">{row.kecamatan}</td>
                               <td className="py-2 pr-3">
                                 <Badge variant={row.cluster === 'C1' ? 'info' : 'success'} size="xs">
-                                  {row.cluster}
+                                  {row.kode_cluster || row.cluster}
                                 </Badge>
                               </td>
+                              <td className="py-2 pr-3 text-right font-mono font-semibold text-primary">
+                                {formatDec(row.nilai_preferensi, 3)}
+                              </td>
+                              <td className="py-2 pr-3 text-gray-700">{row.sektor_dominan || '-'}</td>
                               <td className="py-2 pr-3 text-right font-mono">
-                                {formatNumber(row.indikator?.penduduk_jumlah_penduduk)}
+                                {formatDec(row.indikator?.skor_kebutuhan_pendidikan, 2)}
                               </td>
                               <td className="py-2 pr-3 text-right font-mono">
-                                {formatNumber(row.indikator?.bansos_pbi_jk)}
+                                {formatDec(row.indikator?.skor_kebutuhan_kesehatan, 2)}
                               </td>
                               <td className="py-2 pr-3 text-right font-mono">
-                                {formatNumber(row.indikator?.bansos_pkh)}
+                                {formatDec(row.indikator?.skor_kebutuhan_ekonomi, 2)}
                               </td>
                               <td className="py-2 pr-3 text-right font-mono">
-                                {formatNumber(row.indikator?.bansos_sembako)}
-                              </td>
-                              <td className="py-2 pr-3 text-right font-mono">
-                                {formatNumber(row.indikator?.disabilitas_grand_total)}
+                                {formatDec(row.indikator?.skor_kebutuhan_sosial, 2)}
                               </td>
                               <td className="py-2">
                                 {row.is_outlier ? (
                                   <span className="inline-flex items-center gap-1 text-2xs font-medium text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">
-                                    <AlertTriangle className="w-3 h-3" />
-                                    {row.indikator_outlier}
+                                    <AlertTriangle className="w-3 h-3 shrink-0" />
+                                    <span className="truncate max-w-[180px]" title={row.indikator_outlier}>
+                                      {row.indikator_outlier}
+                                    </span>
                                   </span>
                                 ) : (
-                                  <span className="text-2xs text-gray-400">Normal</span>
+                                  <span className="text-2xs text-gray-400">Terkendali</span>
                                 )}
                               </td>
                             </tr>

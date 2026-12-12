@@ -6,39 +6,46 @@ import '@/components/charts/chartSetup'
 const formatNumber = (value, maxDigits = 1) =>
   Number(value || 0).toLocaleString('id-ID', { maximumFractionDigits: maxDigits })
 
-const SHORT_LABELS = {
-  'Penerima Bantuan PBI-JK': 'PBI-JK',
-  'Penerima Bantuan PKH': 'PKH',
-  'Penerima Bantuan Sembako': 'Sembako',
-  'Jumlah Penyandang Disabilitas': 'Disabilitas',
-  'Jumlah Penduduk': 'Penduduk',
+const SHORT_BY_KOLOM = {
+  pendidikan__rasio_putus_tercatat_pct: 'Putus Sekolah',
+  pendidikan__rasio_anak_tidak_sekolah_pct: 'Anak Tdk Sekolah',
+  kesehatan__cakupan_balita_terlayani_pct: 'Layanan Balita',
+  kesehatan__cakupan_anc6_pct: 'Kunjungan ANC6',
+  kesehatan__cakupan_jkn_aktif_pct: 'JKN Aktif',
+  kesehatan__cakupan_imunisasi_dasar_lengkap_pct: 'Imunisasi IDL',
+  ekonomi__pendapatan_indikator_rp: 'Pendapatan (Rp)',
+  ekonomi__rasio_pengeluaran_pendapatan_pct: 'Rasio Pengeluaran',
+  sosial__total_terlantar_per_1000_penduduk: 'Terlantar /1k',
+  sosial__cakupan_layanan_terlantar_pct: 'Layanan Terlantar',
+  sosial__disabilitas_tercatat_per_1000_penduduk: 'Disabilitas /1k',
+  sosial__pekerja_sosial_per_10000_penduduk: 'Pekerja Sos /10k',
 }
 
 export function InsightTrendsChart({
+  tahun = 2026,
   distribusiCluster = {},
   perbandinganIndikator = [],
   pendidikanSd = {},
   kependudukan = {},
   tenagaKerja = {},
 }) {
-  // Default 'normalized' agar indikator berjumlah kecil (Disabilitas/PKH) tidak tenggelam oleh Jumlah Penduduk
   const [scaleMode, setScaleMode] = useState('normalized')
 
   const milestones = [
     {
-      label: 'Klaster C1 (AI)',
+      label: 'Klaster C01 (C1)',
       value: `${distribusiCluster?.C1?.jumlah ?? 0} Kel`,
       sub: `${formatNumber(distribusiCluster?.C1?.persentase ?? 0)}%`,
     },
     {
-      label: 'Klaster C2 (AI)',
+      label: 'Klaster C02 (C2)',
       value: `${distribusiCluster?.C2?.jumlah ?? 0} Kel`,
       sub: `${formatNumber(distribusiCluster?.C2?.persentase ?? 0)}%`,
     },
     {
       label: 'Tenaga Kerja Bekerja',
       value: tenagaKerja?.tersedia ? `${formatNumber(tenagaKerja.persen_bekerja)}%` : '-',
-      sub: '2026',
+      sub: String(tahun),
     },
     {
       label: 'Kerusakan SD–SMP',
@@ -50,9 +57,10 @@ export function InsightTrendsChart({
       value: kependudukan?.tersedia
         ? `${kependudukan.perubahan_persen > 0 ? '+' : ''}${formatNumber(kependudukan.perubahan_persen, 2)}%`
         : '-',
-      sub: kependudukan?.periode_awal && kependudukan?.periode_akhir
-        ? `${kependudukan.periode_awal}–${kependudukan.periode_akhir}`
-        : '2025–2026',
+      sub:
+        kependudukan?.periode_awal && kependudukan?.periode_akhir
+          ? `${kependudukan.periode_awal}–${kependudukan.periode_akhir}`
+          : 'Antar-Periode',
     },
   ]
 
@@ -63,10 +71,15 @@ export function InsightTrendsChart({
       const maxVal = Math.max(c1Raw, c2Raw, 0)
       const c1Rel = maxVal > 0 ? Number(((c1Raw / maxVal) * 100).toFixed(1)) : 0
       const c2Rel = maxVal > 0 ? Number(((c2Raw / maxVal) * 100).toFixed(1)) : 0
+      const shortName =
+        SHORT_BY_KOLOM[item.kolom] ||
+        (String(item.nama || '').length > 18
+          ? `${String(item.nama).slice(0, 16)}…`
+          : item.nama)
 
       return {
         ...item,
-        shortName: SHORT_LABELS[item.nama] || item.nama,
+        shortName,
         c1Raw,
         c2Raw,
         c1Rel,
@@ -82,7 +95,7 @@ export function InsightTrendsChart({
       labels: preparedItems.map((item) => item.shortName),
       datasets: [
         {
-          label: 'Rata-rata C1 (Lebih Tinggi)',
+          label: 'Rata-rata Klaster C01 (C1)',
           data: preparedItems.map((item) => (isNormalized ? item.c1Rel : item.c1Raw)),
           backgroundColor: '#2663a3',
           borderRadius: 6,
@@ -90,7 +103,7 @@ export function InsightTrendsChart({
           categoryPercentage: 0.68,
         },
         {
-          label: 'Rata-rata C2 (Lebih Rendah)',
+          label: 'Rata-rata Klaster C02 (C2)',
           data: preparedItems.map((item) => (isNormalized ? item.c2Rel : item.c2Raw)),
           backgroundColor: '#10b981',
           borderRadius: 6,
@@ -140,7 +153,8 @@ export function InsightTrendsChart({
               const isC1 = context.datasetIndex === 0
               const rawVal = isC1 ? row.c1Raw : row.c2Raw
               const relVal = isC1 ? row.c1Rel : row.c2Rel
-              return ` ${isC1 ? 'Klaster C1' : 'Klaster C2'}: ${formatNumber(rawVal, 1)} jiwa (${formatNumber(relVal, 1)}% skala relatif)`
+              const unitStr = row.satuan ? ` ${row.satuan}` : ''
+              return ` ${isC1 ? 'Klaster C01' : 'Klaster C02'}: ${formatNumber(rawVal, 2)}${unitStr} (${formatNumber(relVal, 1)}% skala relatif)`
             },
           },
         },
@@ -160,7 +174,7 @@ export function InsightTrendsChart({
         x: {
           grid: { display: false },
           ticks: {
-            font: { family: "'Inter', sans-serif", size: 11 },
+            font: { family: "'Inter', sans-serif", size: 10 },
             color: '#374151',
           },
         },
@@ -178,7 +192,7 @@ export function InsightTrendsChart({
               Ringkasan Tren & Indikator Utama Kota Dumai
             </h2>
             <p className="text-xs text-gray-500 mt-0.5">
-              Angka ringkas hasil model AI K-Means serta perhitungan data sektoral Kota Dumai
+              Perbandingan 12 indikator multisektor antar klaster SITUAH v1.1.0 serta capaian sektoral Kota Dumai
             </p>
           </div>
 
@@ -204,7 +218,7 @@ export function InsightTrendsChart({
                     : 'text-gray-600 hover:text-gray-900'
                 }`}
               >
-                Nilai Asli (Jiwa)
+                Nilai Rata-rata Asli
               </button>
             </div>
           )}
@@ -227,17 +241,17 @@ export function InsightTrendsChart({
             <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-gray-500">
               <span>
                 {isNormalized
-                  ? 'Perbandingan rasio C1 vs C2 dinormalisasi (0–100% terhadap nilai tertinggi per indikator) agar seluruh indikator seimbang.'
-                  : 'Nilai rata-rata asli per kelurahan (jiwa) pada Klaster C1 dan C2.'}
+                  ? 'Perbandingan C01 vs C02 dinormalisasi (0–100% terhadap nilai tertinggi tiap indikator) agar seluruh 12 indikator proporsional.'
+                  : 'Nilai rata-rata satuan asli per kelurahan pada Klaster C01 dan C02.'}
               </span>
             </div>
 
-            <div style={{ height: 240 }}>
+            <div style={{ height: 250 }}>
               <Bar data={chartData} options={chartOptions} />
             </div>
 
             {/* Ringkasan Nilai Asli di Bawah Grafik */}
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-2 border-t border-gray-100">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 pt-2 border-t border-gray-100">
               {preparedItems.map((item) => (
                 <div
                   key={item.kolom || item.nama}
@@ -247,13 +261,13 @@ export function InsightTrendsChart({
                     {item.shortName}
                   </p>
                   <div className="mt-1 flex items-center justify-between text-gray-600">
-                    <span>C1:</span>
+                    <span>C01:</span>
                     <span className="font-mono font-semibold text-[#2663a3]">
                       {formatNumber(item.c1Raw, 1)}
                     </span>
                   </div>
                   <div className="flex items-center justify-between text-gray-600">
-                    <span>C2:</span>
+                    <span>C02:</span>
                     <span className="font-mono font-semibold text-emerald-600">
                       {formatNumber(item.c2Raw, 1)}
                     </span>

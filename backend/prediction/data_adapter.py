@@ -8,19 +8,19 @@ from django.db import connection
 JUMLAH_KELURAHAN = 36
 JUMLAH_KECAMATAN = 7
 
-KOLOM_NUMERIK_KELURAHAN = [
-    "bansos_pbi_jk",
-    "bansos_pkh",
-    "bansos_sembako",
-    "disabilitas_grand_total",
-    "penduduk_jumlah_penduduk",
-]
-
-KOLOM_WAJIB_KELURAHAN = [
-    "kode_wilayah",
-    "nama_sumber",
-    "kecamatan_induk",
-    *KOLOM_NUMERIK_KELURAHAN,
+FITUR_12_SITUAH = [
+    "pendidikan__rasio_putus_tercatat_pct",
+    "pendidikan__rasio_anak_tidak_sekolah_pct",
+    "kesehatan__cakupan_balita_terlayani_pct",
+    "kesehatan__cakupan_anc6_pct",
+    "kesehatan__cakupan_jkn_aktif_pct",
+    "kesehatan__cakupan_imunisasi_dasar_lengkap_pct",
+    "ekonomi__pendapatan_indikator_rp",
+    "ekonomi__rasio_pengeluaran_pendapatan_pct",
+    "sosial__total_terlantar_per_1000_penduduk",
+    "sosial__cakupan_layanan_terlantar_pct",
+    "sosial__disabilitas_tercatat_per_1000_penduduk",
+    "sosial__pekerja_sosial_per_10000_penduduk",
 ]
 
 # HELPER QUERY
@@ -47,86 +47,196 @@ def _year_filter(table_alias, tahun, table_name):
     return f"{table_alias}.tahun = COALESCE((SELECT MAX(tahun) FROM {table_name}), 2025)"
 
 
-def get_data_kelurahan(tahun=None):
+def _resolve_latest_year():
+    sql = """
+        SELECT COALESCE(MAX(tahun), 2026) AS tahun
+        FROM public.penduduk_jenis_kelamin
     """
-    Mengambil data 36 kelurahan untuk kebutuhan model K-Means.
+    df = execute_query(sql)
+    if df is not None and not df.empty:
+        val = pd.to_numeric(df["tahun"].iloc[0], errors="coerce")
+        if pd.notna(val):
+            return int(val)
+    return 2026
 
-    Sumber:
-    - wilayah
-    - bantuan_sosial
-    - disabilitas
-    - penduduk_jenis_kelamin
 
-    Hanya mengambil wilayah KELURAHAN pada satu tahun tertentu
-    (default: tahun terbaru yang tersedia).
-    Data kecamatan dan kota tidak dicampurkan.
+def get_available_analysis_years():
+    """Mengembalikan daftar tahun yang tersedia lengkap untuk SituahEngine."""
+    sql = """
+        SELECT DISTINCT tahun
+        FROM public.penduduk_jenis_kelamin
+        ORDER BY tahun
     """
-    b_year = _year_filter("b", tahun, "bantuan_sosial")
-    d_year = _year_filter("d", tahun, "disabilitas")
-    p_year = _year_filter("p", tahun, "penduduk_jenis_kelamin")
+    df = execute_query(sql)
+    if df is None or df.empty or "tahun" not in df.columns:
+        return [2023, 2024, 2025, 2026]
+    return [int(y) for y in pd.to_numeric(df["tahun"], errors="coerce").dropna().tolist()]
+
+
+def get_data_indikator_kelurahan(tahun=None):
+    """
+    Mengambil 12 fitur indikator terhitung untuk 36 kelurahan Kota Dumai
+    pada satu tahun tertentu langsung dari tabel sektoral PostgreSQL
+    dalam satu query tunggal untuk SituahEngine.
+    """
+    year_expr = (
+        f"{int(tahun)}::integer"
+        if tahun is not None
+        else "COALESCE((SELECT MAX(tahun) FROM public.penduduk_jenis_kelamin), 2026)::integer"
+    )
 
     sql = f"""
+        WITH target AS (
+            SELECT {year_expr} AS yr, ({year_expr} - 1) AS prev_yr
+        )
         SELECT
-            w.kode_wilayah,
-            w.nama_wilayah AS nama_sumber,
+            target.yr AS tahun,
+            CAST(w.kode_wilayah AS VARCHAR) AS kode_wilayah,
+            w.nama_wilayah AS nama_wilayah,
             k.nama_wilayah AS kecamatan_induk,
 
-            b.jumlah_pbi_jk AS bansos_pbi_jk,
-            b.jumlah_bansos_pkh AS bansos_pkh,
-            b.jumlah_bansos_sembako AS bansos_sembako,
+            (ps.total_putus_sekolah::float / NULLIF(
+                (ps.siswa_awal_sd + ps.siswa_awal_smp + ps.siswa_awal_sma + ps.siswa_awal_smk), 0
+            )) * 100.0 AS pendidikan__rasio_putus_tercatat_pct,
+            (ps.anak_tidak_sekolah::float / NULLIF(ps.penduduk_usia_7_18, 0)) * 100.0
+                AS pendidikan__rasio_anak_tidak_sekolah_pct,
 
-            d.grand_total AS disabilitas_grand_total,
+            (pk.balita_terlayani::float / NULLIF(pk.jumlah_balita, 0)) * 100.0
+                AS kesehatan__cakupan_balita_terlayani_pct,
+            (pk.ibu_hamil_anc6::float / NULLIF(pk.jumlah_ibu_hamil, 0)) * 100.0
+                AS kesehatan__cakupan_anc6_pct,
+            (pk.peserta_jkn_aktif::float / NULLIF(pk.jumlah_penduduk, 0)) * 100.0
+                AS kesehatan__cakupan_jkn_aktif_pct,
+            (imu.total_bayi_terimunisasi::float / NULLIF(imu.jumlah_bayi, 0)) * 100.0
+                AS kesehatan__cakupan_imunisasi_dasar_lengkap_pct,
 
-            p.jumlah AS penduduk_jumlah_penduduk
+            pend.pendapatan_bulan::float AS ekonomi__pendapatan_indikator_rp,
+            (pend.pengeluaran_bulan::float / NULLIF(pend.pendapatan_bulan, 0)) * 100.0
+                AS ekonomi__rasio_pengeluaran_pendapatan_pct,
+
+            (alt.total_terlantar::float / NULLIF(pjk.jumlah, 0)) * 1000.0
+                AS sosial__total_terlantar_per_1000_penduduk,
+            (alt.total_terlayani::float / NULLIF(alt.total_terlantar, 0)) * 100.0
+                AS sosial__cakupan_layanan_terlantar_pct,
+            (dis.grand_total::float / NULLIF(pjk.jumlah, 0)) * 1000.0
+                AS sosial__disabilitas_tercatat_per_1000_penduduk,
+            (sks.jumlah_pekerja_sosial::float / NULLIF(pjk.jumlah, 0)) * 10000.0
+                AS sosial__pekerja_sosial_per_10000_penduduk,
+
+            CASE
+                WHEN bcurr.kemiskinan IS NOT NULL AND pjk.jumlah > 0
+                THEN (bcurr.kemiskinan::float / pjk.jumlah::float) * 100.0
+                ELSE NULL
+            END AS rasio_kemiskinan_aktual_pct,
+
+            CASE
+                WHEN target.yr = 2025 AND bprev.kemiskinan IS NOT NULL AND pprev.jumlah > 0
+                THEN (bprev.kemiskinan::float / pprev.jumlah::float) * 100.0
+                ELSE NULL
+            END AS rasio_kemiskinan_tahun_sebelumnya_pct,
+
+            CASE
+                WHEN target.yr = 2025 AND bprev.kemiskinan IS NOT NULL AND pprev.jumlah > 0
+                THEN TRUE
+                ELSE FALSE
+            END AS riwayat_valid
 
         FROM wilayah w
-
+        CROSS JOIN target
         INNER JOIN wilayah k
             ON k.kode_wilayah = LEFT(w.kode_wilayah, 6)
             AND k.tingkat_wilayah = 'KECAMATAN'
-
-        LEFT JOIN bantuan_sosial b
-            ON b.kode_wilayah = w.kode_wilayah
-            AND {b_year}
-
-        LEFT JOIN disabilitas d
-            ON d.kode_wilayah = w.kode_wilayah
-            AND {d_year}
-
-        LEFT JOIN penduduk_jenis_kelamin p
-            ON p.kode_wilayah = w.kode_wilayah
-            AND {p_year}
-
+        LEFT JOIN putus_sekolah ps
+            ON ps.kode_wilayah = w.kode_wilayah AND ps.tahun = target.yr
+        LEFT JOIN pelayanan_kesehatan pk
+            ON pk.kode_wilayah = w.kode_wilayah AND pk.tahun = target.yr
+        LEFT JOIN imunisasi imu
+            ON imu.kode_wilayah = w.kode_wilayah AND imu.tahun = target.yr
+        LEFT JOIN pendapatan_penduduk pend
+            ON pend.kode_wilayah = w.kode_wilayah AND pend.tahun = target.yr
+        LEFT JOIN anak_lansia_terlantar alt
+            ON alt.kode_wilayah = w.kode_wilayah AND alt.tahun = target.yr
+        LEFT JOIN disabilitas dis
+            ON dis.kode_wilayah = w.kode_wilayah AND dis.tahun = target.yr
+        LEFT JOIN sarana_kesejahteraan_sosial sks
+            ON sks.kode_wilayah = w.kode_wilayah AND sks.tahun = target.yr
+        LEFT JOIN penduduk_jenis_kelamin pjk
+            ON pjk.kode_wilayah = w.kode_wilayah AND pjk.tahun = target.yr
+        LEFT JOIN bantuan_sosial bcurr
+            ON bcurr.kode_wilayah = w.kode_wilayah AND bcurr.tahun = target.yr
+        LEFT JOIN bantuan_sosial bprev
+            ON bprev.kode_wilayah = w.kode_wilayah AND bprev.tahun = target.prev_yr
+        LEFT JOIN penduduk_jenis_kelamin pprev
+            ON pprev.kode_wilayah = w.kode_wilayah AND pprev.tahun = target.prev_yr
         WHERE w.tingkat_wilayah = 'KELURAHAN'
-
         ORDER BY w.kode_wilayah
     """
+    df = execute_query(sql)
+    if df is not None and not df.empty and "kode_wilayah" in df.columns:
+        df["kode_wilayah"] = df["kode_wilayah"].astype(str).str.strip()
+        if "riwayat_valid" in df.columns:
+            df["riwayat_valid"] = df["riwayat_valid"].astype(bool)
+    return df
 
-    return execute_query(sql)
 
-# DATA KECAMATAN
+def get_data_kesiapan_situah(df=None, tahun=None):
+    """Memeriksa kesiapan 12 fitur SituahEngine pada 36 kelurahan."""
+    df = get_data_indikator_kelurahan(tahun=tahun) if df is None else df.copy()
+    required = ["tahun", "kode_wilayah", *FITUR_12_SITUAH]
 
-def get_data_kecamatan():
-    """
-    Mengambil identitas 7 kecamatan di Kota Dumai.
+    if df is None or df.empty:
+        return {
+            "siap": False,
+            "jumlah_kelurahan": 0,
+            "kolom_tidak_tersedia": required,
+            "kolom_kosong": [],
+            "nilai_tidak_valid": [],
+            "pesan": "Data indikator kelurahan belum tersedia.",
+        }
 
-    Data indikator pendidikan belum dimasukkan karena
-    tabel kerusakan sarana pendidikan masih kosong.
-    """
+    missing = [c for c in required if c not in df.columns]
+    if missing:
+        return {
+            "siap": False,
+            "jumlah_kelurahan": int(len(df)),
+            "kolom_tidak_tersedia": missing,
+            "kolom_kosong": [],
+            "nilai_tidak_valid": [],
+            "pesan": "Kolom indikator SituahEngine belum lengkap.",
+        }
 
-    sql = """
-        SELECT
-            kode_wilayah,
-            nama_wilayah AS nama_kecamatan
+    empty_cols = [c for c in required if df[c].isna().any()]
+    invalid_vals = []
+    for col in FITUR_12_SITUAH:
+        vals = pd.to_numeric(df[col], errors="coerce").to_numpy(dtype=float)
+        if not np.isfinite(vals).all():
+            invalid_vals.append(col)
 
-        FROM wilayah
+    dup_codes = df.loc[df["kode_wilayah"].astype(str).duplicated(keep=False), "kode_wilayah"].drop_duplicates().tolist()
+    siap = (
+        len(df) == JUMLAH_KELURAHAN
+        and not empty_cols
+        and not invalid_vals
+        and not dup_codes
+        and df["tahun"].nunique() == 1
+    )
+    return {
+        "siap": siap,
+        "tahun": int(df["tahun"].iloc[0]) if not df.empty else None,
+        "jumlah_kelurahan": int(len(df)),
+        "target_kelurahan": JUMLAH_KELURAHAN,
+        "jumlah_fitur": len(FITUR_12_SITUAH),
+        "kolom_tidak_tersedia": [],
+        "kolom_kosong": empty_cols,
+        "nilai_tidak_valid": invalid_vals,
+        "kode_wilayah_duplikat": dup_codes,
+        "pesan": (
+            "Data 12 indikator memenuhi persyaratan SituahEngine."
+            if siap
+            else "Data indikator belum memenuhi seluruh persyaratan model."
+        ),
+    }
 
-        WHERE tingkat_wilayah = 'KECAMATAN'
-
-        ORDER BY kode_wilayah
-    """
-
-    return execute_query(sql)
 
 # DATA KERUSAKAN SARANA PENDIDIKAN SD-SMP
 
@@ -424,154 +534,6 @@ def get_data_fasilitas_kesehatan(tahun=None):
 
     return execute_query(sql)
 
-# VALIDASI DATA KELURAHAN
-
-def get_data_kesiapan(df=None):
-    """
-    Memeriksa kelengkapan dan validitas dataset kelurahan
-    sebelum digunakan oleh model K-Means.
-    """
-
-    df = get_data_kelurahan() if df is None else df.copy()
-
-    if df.empty:
-        return {
-            "siap": False,
-            "jumlah_kelurahan": 0,
-            "jumlah_kecamatan": 0,
-            "kolom_tidak_tersedia": KOLOM_WAJIB_KELURAHAN,
-            "kolom_kosong": [],
-            "nilai_tidak_valid": [],
-            "kode_wilayah_duplikat": [],
-            "pesan": "Data kelurahan belum tersedia.",
-        }
-
-    # 1. Pemeriksaan kolom
-
-    missing_columns = [
-        col
-        for col in KOLOM_WAJIB_KELURAHAN
-        if col not in df.columns
-    ]
-
-    if missing_columns:
-        return {
-            "siap": False,
-            "jumlah_kelurahan": int(len(df)),
-            "jumlah_kecamatan": 0,
-            "kolom_tidak_tersedia": missing_columns,
-            "kolom_kosong": [],
-            "nilai_tidak_valid": [],
-            "kode_wilayah_duplikat": [],
-            "pesan": "Terdapat kolom wajib yang belum tersedia.",
-        }
-
-    # 2. Pemeriksaan nilai kosong
-
-    empty_columns = [
-        col
-        for col in KOLOM_WAJIB_KELURAHAN
-        if df[col].isna().any()
-    ]
-
-    # 3. Pemeriksaan kode wilayah
-
-    df["kode_wilayah"] = df["kode_wilayah"].astype(str)
-
-    duplicate_codes = (
-        df.loc[
-            df["kode_wilayah"].duplicated(keep=False),
-            "kode_wilayah"
-        ]
-        .drop_duplicates()
-        .tolist()
-    )
-
-    invalid_codes = df[
-        ~df["kode_wilayah"].str.fullmatch(r"\d{10}")
-    ]["kode_wilayah"].tolist()
-
-    # 4. Pemeriksaan jumlah kecamatan
-
-    jumlah_kecamatan = int(
-        df["kecamatan_induk"].nunique()
-    )
-
-    # 5. Pemeriksaan nilai numerik
-
-    invalid_values = []
-
-    for col in KOLOM_NUMERIK_KELURAHAN:
-        df[col] = pd.to_numeric(
-            df[col],
-            errors="coerce"
-        )
-
-        values = df[col].to_numpy(dtype=float)
-        invalid_mask = (
-            ~np.isfinite(values)
-            | (values < 0)
-        )
-
-        if invalid_mask.any():
-            invalid_values.append(col)
-
-    # Jumlah penduduk harus lebih besar dari nol.
-    if (
-        "penduduk_jumlah_penduduk" in df.columns
-        and (
-            df["penduduk_jumlah_penduduk"].dropna() <= 0
-        ).any()
-    ):
-        if "penduduk_jumlah_penduduk" not in invalid_values:
-            invalid_values.append("penduduk_jumlah_penduduk")
-
-    # 6. Pemeriksaan jumlah data
-
-    jumlah_kelurahan = int(len(df))
-
-    jumlah_kelurahan_valid = (
-        jumlah_kelurahan == JUMLAH_KELURAHAN
-    )
-
-    jumlah_kecamatan_valid = (
-        jumlah_kecamatan == JUMLAH_KECAMATAN
-    )
-
-    # 7. Status kesiapan
-
-    siap = all([
-        jumlah_kelurahan_valid,
-        jumlah_kecamatan_valid,
-        not empty_columns,
-        not invalid_values,
-        not duplicate_codes,
-        not invalid_codes,
-    ])
-
-    return {
-        "siap": siap,
-
-        "jumlah_kelurahan": jumlah_kelurahan,
-        "jumlah_kecamatan": jumlah_kecamatan,
-
-        "target_kelurahan": JUMLAH_KELURAHAN,
-        "target_kecamatan": JUMLAH_KECAMATAN,
-
-        "kolom_tidak_tersedia": [],
-        "kolom_kosong": empty_columns,
-
-        "nilai_tidak_valid": invalid_values,
-        "kode_wilayah_duplikat": duplicate_codes,
-        "kode_wilayah_tidak_valid": invalid_codes,
-
-        "pesan": (
-            "Data memenuhi pemeriksaan awal model K-Means."
-            if siap
-            else "Data belum memenuhi seluruh persyaratan model."
-        ),
-    }
-
 # VALIDASI DATA IMUNISASI
 
 def get_data_kesiapan_imunisasi(df=None):
@@ -779,89 +741,4 @@ def get_data_pertumbuhan_penduduk(tahun=None):
 
     return execute_query(sql)
 
-# DATA SEKOLAH
-
-def get_data_sekolah(tahun=None):
-    """
-    Mengambil data sekolah dan peserta didik pada satu tahun
-    (default: tahun terbaru yang tersedia).
-    """
-    s_year = _year_filter("s", tahun, "public.sekolah")
-
-    sql = f"""
-        SELECT
-            s.npsn,
-            s.tahun,
-            s.nama_satuan_pendidikan,
-
-            s.bentuk_pendidikan,
-            s.jenjang_pendidikan,
-            s.status_sekolah,
-
-            s.kode_wilayah,
-
-            w.nama_wilayah,
-            w.tingkat_wilayah,
-
-            s.peserta_didik
-
-        FROM public.sekolah s
-
-        LEFT JOIN public.wilayah w
-            ON w.kode_wilayah = s.kode_wilayah
-
-        WHERE {s_year}
-
-        ORDER BY
-            s.kode_wilayah NULLS LAST,
-            s.jenjang_pendidikan,
-            s.nama_satuan_pendidikan
-    """
-
-    return execute_query(sql)
-
-# DATA DISABILITAS
-
-def get_data_disabilitas(tahun=None):
-    """
-    Mengambil data disabilitas pada tingkat kelurahan untuk satu tahun
-    (default: tahun terbaru yang tersedia).
-    """
-    d_year = _year_filter("d", tahun, "public.disabilitas")
-
-    sql = f"""
-        SELECT
-            w.kode_wilayah,
-            w.nama_wilayah,
-
-            k.kode_wilayah AS kode_kecamatan,
-            k.nama_wilayah AS nama_kecamatan,
-
-            d.tahun,
-            d.disabilitas_fisik,
-            d.disabilitas_ganda_multi,
-            d.disabilitas_intelektual,
-            d.disabilitas_mental,
-            d.disabilitas_sensorik_netra,
-            d.disabilitas_sensorik_rungu,
-            d.disabilitas_sensorik_wicara,
-
-            d.grand_total
-
-        FROM public.wilayah w
-
-        INNER JOIN public.wilayah k
-            ON k.kode_wilayah = LEFT(w.kode_wilayah, 6)
-            AND k.tingkat_wilayah = 'KECAMATAN'
-
-        LEFT JOIN public.disabilitas d
-            ON d.kode_wilayah = w.kode_wilayah
-            AND {d_year}
-
-        WHERE w.tingkat_wilayah = 'KELURAHAN'
-
-        ORDER BY w.kode_wilayah
-    """
-
-    return execute_query(sql)
 

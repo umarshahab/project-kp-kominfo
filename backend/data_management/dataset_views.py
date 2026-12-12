@@ -203,10 +203,13 @@ DATASET_INPUT_SPECS = {
         "required_fields": ["kode_wilayah"],
         "text_fields": ["kode_wilayah"],
         "decimal_fields": [],
-        "wilayah_levels": ["KECAMATAN", "KOTA"],
-        "default_wilayah_level": "KECAMATAN",
+        "wilayah_levels": ["KELURAHAN", "KECAMATAN", "KOTA"],
+        "default_wilayah_level": "KELURAHAN",
         "manual_fields": [
             "tahun",
+            "jumlah_bayi_laki_laki",
+            "jumlah_bayi_perempuan",
+            "jumlah_bayi",
             "imunisasi_laki_laki",
             "imunisasi_perempuan",
             "total_bayi_terimunisasi",
@@ -508,11 +511,17 @@ def _compute_derived_fields(dataset_key, record):
                 (record.get("laki_laki_202401") or 0)
                 + (record.get("perempuan_202401") or 0)
             )
-    elif dataset_key == "imunisasi" and record.get("total_bayi_terimunisasi") is None:
-        record["total_bayi_terimunisasi"] = (
-            (record.get("imunisasi_laki_laki") or 0)
-            + (record.get("imunisasi_perempuan") or 0)
-        )
+    elif dataset_key == "imunisasi":
+        if record.get("jumlah_bayi") is None:
+            record["jumlah_bayi"] = (
+                (record.get("jumlah_bayi_laki_laki") or 0)
+                + (record.get("jumlah_bayi_perempuan") or 0)
+            )
+        if record.get("total_bayi_terimunisasi") is None:
+            record["total_bayi_terimunisasi"] = (
+                (record.get("imunisasi_laki_laki") or 0)
+                + (record.get("imunisasi_perempuan") or 0)
+            )
     elif dataset_key == "penyakit" and record.get("total_kasus") is None:
         record["total_kasus"] = (
             (record.get("jumlah_laki_laki") or 0)
@@ -587,6 +596,7 @@ def _normalize_and_validate_row(dataset_key, raw_row, valid_wilayah_codes):
                 "jumlah_202302",
                 "jumlah_202401",
                 "total_bayi_terimunisasi",
+                "jumlah_bayi",
                 "total_kasus",
                 "peserta_didik",
                 "total_putus_sekolah",

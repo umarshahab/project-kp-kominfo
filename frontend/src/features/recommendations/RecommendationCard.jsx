@@ -55,9 +55,6 @@ export function RecommendationCard({
   const isSaved = item.status === 'tersimpan'
   const isIgnored = item.status === 'diabaikan'
 
-  const isClusterProfile =
-    item.sumberAnalisis === 'KMEANS_D_RESIDUAL_K2'
-
   return (
     <Card
       className={cn(
@@ -75,9 +72,7 @@ export function RecommendationCard({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <span className="text-2xs font-semibold text-blue-700 bg-blue-50/80 border border-blue-100 px-2.5 py-0.5 rounded-full">
-                {isClusterProfile
-                  ? 'Profil Klaster K-Means'
-                  : item.kategori || item.sektor || 'Sektoral'}
+                {item.kategori || item.sektor || 'Sektoral'}
               </span>
               <Badge variant={getPriorityVariant(item.prioritas)} size="xs">
                 Prioritas {item.prioritas}
@@ -85,15 +80,11 @@ export function RecommendationCard({
             </div>
 
             <div className="flex items-center gap-1.5">
-              {isClusterProfile ? (
+              {item.confidence !== null &&
+              item.confidence !== undefined &&
+              item.confidence !== '' ? (
                 <span className="text-2xs text-gray-500 font-medium">
-                  Model: <span className="font-semibold text-gray-700">D-Residual K2</span>
-                </span>
-              ) : item.confidence !== null &&
-                item.confidence !== undefined &&
-                item.confidence !== '' ? (
-                <span className="text-2xs text-gray-500 font-medium">
-                  Keyakinan: <span className="font-semibold text-gray-700">{item.confidence}</span>
+                  Skor: <span className="font-semibold text-gray-700">{item.confidence}</span>
                 </span>
               ) : null}
               {getStatusBadge(item.status)}

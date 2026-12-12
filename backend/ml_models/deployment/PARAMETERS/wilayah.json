@@ -1,0 +1,310 @@
+[
+  {
+    "kode_wilayah": "1472",
+    "nama_wilayah": "KOTA DUMAI",
+    "tingkat_wilayah": "Kota",
+    "kode_kota": "1472",
+    "kode_kecamatan": null
+  },
+  {
+    "kode_wilayah": "147201",
+    "nama_wilayah": "DUMAI BARAT",
+    "tingkat_wilayah": "Kecamatan",
+    "kode_kota": "1472",
+    "kode_kecamatan": "147201"
+  },
+  {
+    "kode_wilayah": "1472011003",
+    "nama_wilayah": "PANGKALAN SESAI",
+    "tingkat_wilayah": "Kelurahan",
+    "kode_kota": "1472",
+    "kode_kecamatan": "147201"
+  },
+  {
+    "kode_wilayah": "1472011006",
+    "nama_wilayah": "PURNAMA",
+    "tingkat_wilayah": "Kelurahan",
+    "kode_kota": "1472",
+    "kode_kecamatan": "147201"
+  },
+  {
+    "kode_wilayah": "1472011008",
+    "nama_wilayah": "BAGAN KELADI",
+    "tingkat_wilayah": "Kelurahan",
+    "kode_kota": "1472",
+    "kode_kecamatan": "147201"
+  },
+  {
+    "kode_wilayah": "1472011009",
+    "nama_wilayah": "SIMPANG TETAP DARUL ICHSAN",
+    "tingkat_wilayah": "Kelurahan",
+    "kode_kota": "1472",
+    "kode_kecamatan": "147201"
+  },
+  {
+    "kode_wilayah": "147202",
+    "nama_wilayah": "DUMAI TIMUR",
+    "tingkat_wilayah": "Kecamatan",
+    "kode_kota": "1472",
+    "kode_kecamatan": "147202"
+  },
+  {
+    "kode_wilayah": "1472021002",
+    "nama_wilayah": "TELUK BINJAI",
+    "tingkat_wilayah": "Kelurahan",
+    "kode_kota": "1472",
+    "kode_kecamatan": "147202"
+  },
+  {
+    "kode_wilayah": "1472021003",
+    "nama_wilayah": "TANJUNG PALAS",
+    "tingkat_wilayah": "Kelurahan",
+    "kode_kota": "1472",
+    "kode_kecamatan": "147202"
+  },
+  {
+    "kode_wilayah": "1472021004",
+    "nama_wilayah": "JAYA MUKTI",
+    "tingkat_wilayah": "Kelurahan",
+    "kode_kota": "1472",
+    "kode_kecamatan": "147202"
+  },
+  {
+    "kode_wilayah": "1472021006",
+    "nama_wilayah": "BULUH KASAP",
+    "tingkat_wilayah": "Kelurahan",
+    "kode_kota": "1472",
+    "kode_kecamatan": "147202"
+  },
+  {
+    "kode_wilayah": "1472021009",
+    "nama_wilayah": "BUKIT BATREM",
+    "tingkat_wilayah": "Kelurahan",
+    "kode_kota": "1472",
+    "kode_kecamatan": "147202"
+  },
+  {
+    "kode_wilayah": "147203",
+    "nama_wilayah": "BUKIT KAPUR",
+    "tingkat_wilayah": "Kecamatan",
+    "kode_kota": "1472",
+    "kode_kecamatan": "147203"
+  },
+  {
+    "kode_wilayah": "1472031001",
+    "nama_wilayah": "BUKIT NENAS",
+    "tingkat_wilayah": "Kelurahan",
+    "kode_kota": "1472",
+    "kode_kecamatan": "147203"
+  },
+  {
+    "kode_wilayah": "1472031002",
+    "nama_wilayah": "BUKIT KAYU KAPUR",
+    "tingkat_wilayah": "Kelurahan",
+    "kode_kota": "1472",
+    "kode_kecamatan": "147203"
+  },
+  {
+    "kode_wilayah": "1472031003",
+    "nama_wilayah": "GURUN PANJANG",
+    "tingkat_wilayah": "Kelurahan",
+    "kode_kota": "1472",
+    "kode_kecamatan": "147203"
+  },
+  {
+    "kode_wilayah": "1472031004",
+    "nama_wilayah": "BAGAN BESAR",
+    "tingkat_wilayah": "Kelurahan",
+    "kode_kota": "1472",
+    "kode_kecamatan": "147203"
+  },
+  {
+    "kode_wilayah": "1472031005",
+    "nama_wilayah": "KAMPUNG BARU",
+    "tingkat_wilayah": "Kelurahan",
+    "kode_kota": "1472",
+    "kode_kecamatan": "147203"
+  },
+  {
+    "kode_wilayah": "1472031006",
+    "nama_wilayah": "BAGAN BESAR TIMUR",
+    "tingkat_wilayah": "Kelurahan",
+    "kode_kota": "1472",
+    "kode_kecamatan": "147203"
+  },
+  {
+    "kode_wilayah": "1472031007",
+    "nama_wilayah": "BUKIT KAPUR",
+    "tingkat_wilayah": "Kelurahan",
+    "kode_kota": "1472",
+    "kode_kecamatan": "147203"
+  },
+  {
+    "kode_wilayah": "147204",
+    "nama_wilayah": "SUNGAI SEMBILAN",
+    "tingkat_wilayah": "Kecamatan",
+    "kode_kota": "1472",
+    "kode_kecamatan": "147204"
+  },
+  {
+    "kode_wilayah": "1472041001",
+    "nama_wilayah": "LUBUK GAUNG",
+    "tingkat_wilayah": "Kelurahan",
+    "kode_kota": "1472",
+    "kode_kecamatan": "147204"
+  },
+  {
+    "kode_wilayah": "1472041002",
+    "nama_wilayah": "TANJUNG PENYEMBAL",
+    "tingkat_wilayah": "Kelurahan",
+    "kode_kota": "1472",
+    "kode_kecamatan": "147204"
+  },
+  {
+    "kode_wilayah": "1472041003",
+    "nama_wilayah": "BANGSAL ACEH",
+    "tingkat_wilayah": "Kelurahan",
+    "kode_kota": "1472",
+    "kode_kecamatan": "147204"
+  },
+  {
+    "kode_wilayah": "1472041004",
+    "nama_wilayah": "BASILAM BARU",
+    "tingkat_wilayah": "Kelurahan",
+    "kode_kota": "1472",
+    "kode_kecamatan": "147204"
+  },
+  {
+    "kode_wilayah": "1472041005",
+    "nama_wilayah": "BATU TERITIP",
+    "tingkat_wilayah": "Kelurahan",
+    "kode_kota": "1472",
+    "kode_kecamatan": "147204"
+  },
+  {
+    "kode_wilayah": "1472041006",
+    "nama_wilayah": "SUNGAI GENIOT",
+    "tingkat_wilayah": "Kelurahan",
+    "kode_kota": "1472",
+    "kode_kecamatan": "147204"
+  },
+  {
+    "kode_wilayah": "147205",
+    "nama_wilayah": "MEDANG KAMPAI",
+    "tingkat_wilayah": "Kecamatan",
+    "kode_kota": "1472",
+    "kode_kecamatan": "147205"
+  },
+  {
+    "kode_wilayah": "1472051001",
+    "nama_wilayah": "TELUK MAKMUR",
+    "tingkat_wilayah": "Kelurahan",
+    "kode_kota": "1472",
+    "kode_kecamatan": "147205"
+  },
+  {
+    "kode_wilayah": "1472051002",
+    "nama_wilayah": "MUNDAM",
+    "tingkat_wilayah": "Kelurahan",
+    "kode_kota": "1472",
+    "kode_kecamatan": "147205"
+  },
+  {
+    "kode_wilayah": "1472051003",
+    "nama_wilayah": "GUNTUNG",
+    "tingkat_wilayah": "Kelurahan",
+    "kode_kota": "1472",
+    "kode_kecamatan": "147205"
+  },
+  {
+    "kode_wilayah": "1472051004",
+    "nama_wilayah": "PELINTUNG",
+    "tingkat_wilayah": "Kelurahan",
+    "kode_kota": "1472",
+    "kode_kecamatan": "147205"
+  },
+  {
+    "kode_wilayah": "147206",
+    "nama_wilayah": "DUMAI KOTA",
+    "tingkat_wilayah": "Kecamatan",
+    "kode_kota": "1472",
+    "kode_kecamatan": "147206"
+  },
+  {
+    "kode_wilayah": "1472061001",
+    "nama_wilayah": "LAKSAMANA",
+    "tingkat_wilayah": "Kelurahan",
+    "kode_kota": "1472",
+    "kode_kecamatan": "147206"
+  },
+  {
+    "kode_wilayah": "1472061002",
+    "nama_wilayah": "RIMBA SEKAMPUNG",
+    "tingkat_wilayah": "Kelurahan",
+    "kode_kota": "1472",
+    "kode_kecamatan": "147206"
+  },
+  {
+    "kode_wilayah": "1472061003",
+    "nama_wilayah": "DUMAI KOTA",
+    "tingkat_wilayah": "Kelurahan",
+    "kode_kota": "1472",
+    "kode_kecamatan": "147206"
+  },
+  {
+    "kode_wilayah": "1472061004",
+    "nama_wilayah": "BINTAN",
+    "tingkat_wilayah": "Kelurahan",
+    "kode_kota": "1472",
+    "kode_kecamatan": "147206"
+  },
+  {
+    "kode_wilayah": "1472061005",
+    "nama_wilayah": "SUKAJADI",
+    "tingkat_wilayah": "Kelurahan",
+    "kode_kota": "1472",
+    "kode_kecamatan": "147206"
+  },
+  {
+    "kode_wilayah": "147207",
+    "nama_wilayah": "DUMAI SELATAN",
+    "tingkat_wilayah": "Kecamatan",
+    "kode_kota": "1472",
+    "kode_kecamatan": "147207"
+  },
+  {
+    "kode_wilayah": "1472071001",
+    "nama_wilayah": "RATU SIMA",
+    "tingkat_wilayah": "Kelurahan",
+    "kode_kota": "1472",
+    "kode_kecamatan": "147207"
+  },
+  {
+    "kode_wilayah": "1472071002",
+    "nama_wilayah": "BUKIT TIMAH",
+    "tingkat_wilayah": "Kelurahan",
+    "kode_kota": "1472",
+    "kode_kecamatan": "147207"
+  },
+  {
+    "kode_wilayah": "1472071003",
+    "nama_wilayah": "MEKAR SARI",
+    "tingkat_wilayah": "Kelurahan",
+    "kode_kota": "1472",
+    "kode_kecamatan": "147207"
+  },
+  {
+    "kode_wilayah": "1472071004",
+    "nama_wilayah": "BUKIT DATUK",
+    "tingkat_wilayah": "Kelurahan",
+    "kode_kota": "1472",
+    "kode_kecamatan": "147207"
+  },
+  {
+    "kode_wilayah": "1472071005",
+    "nama_wilayah": "BUMI AYU",
+    "tingkat_wilayah": "Kelurahan",
+    "kode_kota": "1472",
+    "kode_kecamatan": "147207"
+  }
+]

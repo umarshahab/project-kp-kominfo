@@ -1,0 +1,114 @@
+[
+  {
+    "file": "MODELS/clustering.pkl",
+    "metode": "StandardScaler + KMeans + PCA",
+    "fungsi": "Clustering dan visualisasi wilayah",
+    "status_penggunaan": "MODEL_UTAMA_EKSPLORATIF",
+    "ukuran_byte": 3883,
+    "layak_kebijakan_resmi": false
+  },
+  {
+    "file": "MODELS/regression.pkl",
+    "metode": "Mean Change Baseline",
+    "fungsi": "Estimasi kemiskinan simulasi",
+    "status_penggunaan": "MODEL_UTAMA_SIMULASI",
+    "ukuran_byte": 848,
+    "layak_kebijakan_resmi": false
+  },
+  {
+    "file": "MODELS/profiling.pkl",
+    "metode": "Cluster Profiling",
+    "fungsi": "Identifikasi kebutuhan multisektor",
+    "status_penggunaan": "METODE_UTAMA_SIMULASI",
+    "ukuran_byte": 1486,
+    "layak_kebijakan_resmi": false
+  },
+  {
+    "file": "MODELS/recommendation.pkl",
+    "metode": "Rule-Based",
+    "fungsi": "Pembentukan rekomendasi program",
+    "status_penggunaan": "METODE_UTAMA_SIMULASI",
+    "ukuran_byte": 1723,
+    "layak_kebijakan_resmi": false
+  },
+  {
+    "file": "MODELS/topsis.pkl",
+    "metode": "TOPSIS",
+    "fungsi": "Pemeringkatan prioritas wilayah",
+    "status_penggunaan": "METODE_UTAMA_SIMULASI",
+    "ukuran_byte": 1917,
+    "layak_kebijakan_resmi": false
+  },
+  {
+    "file": "EXPERIMENTAL/a_multiple_linear_regression.pkl",
+    "metode": "Multiple Linear Regression",
+    "fungsi": "Eksperimen regresi",
+    "status_penggunaan": "BUKAN_MODEL_UTAMA",
+    "ukuran_byte": 1738,
+    "layak_kebijakan_resmi": false
+  },
+  {
+    "file": "EXPERIMENTAL/a_ridge_regression.pkl",
+    "metode": "Ridge Regression",
+    "fungsi": "Eksperimen regresi",
+    "status_penggunaan": "BUKAN_MODEL_UTAMA",
+    "ukuran_byte": 1654,
+    "layak_kebijakan_resmi": false
+  },
+  {
+    "file": "EXPERIMENTAL/a_random_forest_regressor.pkl",
+    "metode": "Random Forest Regressor",
+    "fungsi": "Eksperimen regresi",
+    "status_penggunaan": "BUKAN_MODEL_UTAMA",
+    "ukuran_byte": 32844,
+    "layak_kebijakan_resmi": false
+  },
+  {
+    "file": "EXPERIMENTAL/a_xgboost_regressor.pkl",
+    "metode": "XGBoost Regressor",
+    "fungsi": "Eksperimen regresi",
+    "status_penggunaan": "BUKAN_MODEL_UTAMA",
+    "ukuran_byte": 5369,
+    "layak_kebijakan_resmi": false
+  },
+  {
+    "file": "EXPERIMENTAL/b_lag_only_linear_regression.pkl",
+    "metode": "Lag-Only Linear Regression",
+    "fungsi": "Eksperimen regresi",
+    "status_penggunaan": "BUKAN_MODEL_UTAMA",
+    "ukuran_byte": 1018,
+    "layak_kebijakan_resmi": false
+  },
+  {
+    "file": "EXPERIMENTAL/b_linear_regression_lag.pkl",
+    "metode": "Linear Regression + Lag",
+    "fungsi": "Eksperimen regresi",
+    "status_penggunaan": "BUKAN_MODEL_UTAMA",
+    "ukuran_byte": 1801,
+    "layak_kebijakan_resmi": false
+  },
+  {
+    "file": "EXPERIMENTAL/b_ridge_regression_lag.pkl",
+    "metode": "Ridge Regression + Lag",
+    "fungsi": "Eksperimen regresi",
+    "status_penggunaan": "BUKAN_MODEL_UTAMA",
+    "ukuran_byte": 1733,
+    "layak_kebijakan_resmi": false
+  },
+  {
+    "file": "EXPERIMENTAL/b_random_forest_lag.pkl",
+    "metode": "Random Forest + Lag",
+    "fungsi": "Eksperimen regresi",
+    "status_penggunaan": "BUKAN_MODEL_UTAMA",
+    "ukuran_byte": 39569,
+    "layak_kebijakan_resmi": false
+  },
+  {
+    "file": "EXPERIMENTAL/b_xgboost_lag.pkl",
+    "metode": "XGBoost + Lag",
+    "fungsi": "Eksperimen regresi",
+    "status_penggunaan": "BUKAN_MODEL_UTAMA",
+    "ukuran_byte": 7556,
+    "layak_kebijakan_resmi": false
+  }
+]

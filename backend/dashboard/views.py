@@ -383,7 +383,29 @@ def dashboard_summary(request):
 @permission_classes([IsAuthenticated])
 def dashboard_trend(request):
     parsed_year = _parse_year_param(request.GET.get("tahun"))
-    data = get_regional_data(tahun=parsed_year)
+    years_list = [2023, 2024, 2025, 2026]
+    data_latest = get_regional_data(tahun=parsed_year)
+
+    yearly_bansos = []
+    yearly_sd = []
+    yearly_kerja = []
+    for yr in years_list:
+        yr_rows = data_latest if (parsed_year == yr) else get_regional_data(tahun=yr)
+        if yr_rows:
+            tot_pop = sum(r["penduduk"] for r in yr_rows)
+            tot_ban = sum(r["total_bansos"] for r in yr_rows)
+            tot_rusak = sum(r["ruang_rusak_sd_smp"] for r in yr_rows)
+            tot_ruang = sum(r["total_ruang_sd_smp"] for r in yr_rows)
+            tot_belum = sum(r["belum_bekerja"] for r in yr_rows)
+            tot_kerja = sum(r["tenaga_kerja_total"] for r in yr_rows)
+            yearly_bansos.append(round((tot_ban / tot_pop * 100) if tot_pop > 0 else 0, 2))
+            yearly_sd.append(round((tot_rusak / tot_ruang * 100) if tot_ruang > 0 else 0, 2))
+            yearly_kerja.append(round((tot_belum / tot_kerja * 100) if tot_kerja > 0 else 0, 2))
+        else:
+            yearly_bansos.append(0.0)
+            yearly_sd.append(0.0)
+            yearly_kerja.append(0.0)
+
     pop_rows = fetch_all("""
         SELECT
             COALESCE(SUM(p.jumlah_202302), 0) AS penduduk_202302,
@@ -397,31 +419,28 @@ def dashboard_trend(request):
     total_2023 = number(pop_row.get("penduduk_202302"))
     total_2024 = number(pop_row.get("penduduk_202401"))
     pop_pct = ((total_2024 - total_2023) / total_2023 * 100) if total_2023 > 0 else 0
+    total_imun = sum(r["total_bayi_terimunisasi"] for r in data_latest)
 
-    ordered = sorted(data, key=lambda r: r["prioritas"])
-    labels = [row["nama"].title() for row in ordered]
-
-    avg_bansos = sum(r["rasio_penerima_bansos"] for r in data) / len(data) if data else 0
-    avg_sd = sum(r["persen_rusak_sd_smp"] for r in data) / len(data) if data else 0
-    avg_belum_kerja = sum(r["persen_belum_bekerja"] for r in data) / len(data) if data else 0
-    total_imun = sum(r["total_bayi_terimunisasi"] for r in data)
+    latest_bansos = yearly_bansos[-1] if yearly_bansos else 0
+    latest_sd = yearly_sd[-1] if yearly_sd else 0
+    latest_kerja = yearly_kerja[-1] if yearly_kerja else 0
 
     return JsonResponse({
-        "years": labels,
+        "years": [str(y) for y in years_list],
         "series": [
             {
                 "name": "Rasio Bansos (%)",
-                "data": [row["rasio_penerima_bansos"] for row in ordered],
+                "data": yearly_bansos,
                 "color": "#2160A6",
             },
             {
                 "name": "Kerusakan SD–SMP (%)",
-                "data": [row["persen_rusak_sd_smp"] for row in ordered],
+                "data": yearly_sd,
                 "color": "#F59E0B",
             },
             {
                 "name": "Belum/Tidak Bekerja (%)",
-                "data": [row["persen_belum_bekerja"] for row in ordered],
+                "data": yearly_kerja,
                 "color": "#10B981",
             },
         ],
@@ -430,22 +449,22 @@ def dashboard_trend(request):
                 "name": "Rasio Bansos (%)",
                 "color": "#2160A6",
                 "colorLabel": "Garis Biru",
-                "direction": "up" if avg_bansos >= 20 else "down",
-                "label": f"Rata-rata {avg_bansos:.1f}% dari penduduk".replace(".", ","),
+                "direction": "up" if len(yearly_bansos) >= 2 and yearly_bansos[-1] >= yearly_bansos[0] else "down",
+                "label": f"2026: {latest_bansos:.1f}% dari penduduk".replace(".", ","),
             },
             {
                 "name": "Kerusakan SD–SMP (%)",
                 "color": "#F59E0B",
                 "colorLabel": "Garis Kuning",
-                "direction": "up" if avg_sd >= 40 else "down",
-                "label": f"Rata-rata rusak {avg_sd:.1f}%".replace(".", ","),
+                "direction": "up" if len(yearly_sd) >= 2 and yearly_sd[-1] >= yearly_sd[0] else "down",
+                "label": f"2026: rusak {latest_sd:.1f}%".replace(".", ","),
             },
             {
                 "name": "Belum/Tidak Bekerja (%)",
                 "color": "#10B981",
                 "colorLabel": "Garis Hijau",
-                "direction": "up" if avg_belum_kerja >= 40 else "down",
-                "label": f"Rata-rata {avg_belum_kerja:.1f}% tenaga kerja".replace(".", ","),
+                "direction": "up" if len(yearly_kerja) >= 2 and yearly_kerja[-1] >= yearly_kerja[0] else "down",
+                "label": f"2026: {latest_kerja:.1f}% tenaga kerja".replace(".", ","),
             },
         ],
         "total_2023": total_2023,
@@ -458,19 +477,46 @@ def dashboard_trend(request):
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def dashboard_correlation(request):
-    data = get_regional_data()
+    try:
+        from prediction.situah_compat import build_situah_analysis_overview_payload, fetch_situah_indikator
 
+        df_ind = fetch_situah_indikator(tahun=2025)
+        if df_ind is not None and len(df_ind) == 36:
+            overview = build_situah_analysis_overview_payload(tahun=2025, df_ind=df_ind)
+            q2 = next((q for q in overview.get("dua_belas_pertanyaan", []) if q.get("id") == "P2"), None)
+            if q2 and q2.get("tabel"):
+                top_rows = q2["tabel"][:5]
+                matrix = [
+                    {
+                        "variable": f"{r['indikator']} ({r['sektor']})",
+                        "score": f"{float(r['spearman_rho']):+.3f}",
+                        "numeric_score": round(float(r["spearman_rho"]), 3),
+                    }
+                    for r in top_rows
+                ]
+                highest = matrix[0]
+                return JsonResponse({
+                    "matrix": matrix,
+                    "highest": {
+                        **highest,
+                        "description": (
+                            "Korelasi Spearman indikator multisektor terhadap rasio kemiskinan (panel referensi SITUAH 2023–2025). "
+                            "Korelasi tidak membuktikan hubungan sebab-akibat."
+                        ),
+                    },
+                })
+    except Exception:
+        pass
+
+    data = get_regional_data()
     variables = {
         "Pendidikan (Rusak SD–SMP)": [row["persen_rusak_sd_smp"] for row in data],
         "Tenaga Kerja (Belum Bekerja)": [row["persen_belum_bekerja"] for row in data],
         "Kesehatan (Faskes)": [row["jumlah_fasilitas_kesehatan"] for row in data],
         "Jumlah Penduduk": [row["penduduk"] for row in data],
     }
-
     target = [row["rasio_penerima_bansos"] for row in data]
-
     matrix = []
-
     for name, values in variables.items():
         score = pearson_correlation(values, target)
         matrix.append({
@@ -479,15 +525,11 @@ def dashboard_correlation(request):
             "numeric_score": round(score, 3),
         })
 
-    highest = max(
-        matrix,
-        key=lambda item: abs(item["numeric_score"])
-    ) if matrix else {
+    highest = max(matrix, key=lambda item: abs(item["numeric_score"])) if matrix else {
         "variable": "Belum tersedia",
         "score": "0.00",
         "numeric_score": 0,
     }
-
     return JsonResponse({
         "matrix": matrix,
         "highest": {
@@ -503,8 +545,30 @@ def dashboard_correlation(request):
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def dashboard_top_insight(request):
-    data = get_regional_data()
+    parsed_year = _parse_year_param(request.GET.get("tahun")) or 2026
+    try:
+        from prediction.ml_service import run_situah_analysis
 
+        res = run_situah_analysis(tahun=parsed_year)
+        analisis = res.get("analisis", [])
+        if analisis:
+            top1 = analisis[0]
+            c01_n = sum(1 for r in analisis if r.get("kode_cluster") == "C01")
+            c02_n = sum(1 for r in analisis if r.get("kode_cluster") == "C02")
+            total_rek = len(res.get("rekomendasi", []))
+            return JsonResponse({
+                "title": f"Top Insight {parsed_year} • Prioritas #1 TOPSIS: {top1['nama_wilayah']}",
+                "text": (
+                    f"{top1['nama_wilayah']} menempati peringkat #1 prioritas kebutuhan multisektor "
+                    f"(nilai preferensi TOPSIS {float(top1['nilai_preferensi']):.4f}, sektor dominan {top1['sektor_dominan']}, "
+                    f"{top1['jumlah_rekomendasi']} usulan program). Model SITUAH v1.1.0 mengelompokkan 36 kelurahan ke "
+                    f"C01 ({c01_n} kelurahan) dan C02 ({c02_n} kelurahan) dengan total {total_rek} usulan program lintas sektor."
+                ),
+            })
+    except Exception:
+        pass
+
+    data = get_regional_data()
     if not data:
         return JsonResponse({
             "title": "Data belum tersedia",
@@ -512,13 +576,11 @@ def dashboard_top_insight(request):
         })
 
     top_wilayah = min(data, key=lambda row: row["prioritas"])
-
     return JsonResponse({
         "title": f"Top Insight • Rasio BANSOS Tertinggi: {top_wilayah['nama']}",
         "text": (
             f"Kecamatan {top_wilayah['nama']} memiliki rasio pencatatan BANSOS tertinggi ({top_wilayah['rasio_penerima_bansos']:.1f}%), "
-            f"proporsi belum/tidak bekerja {top_wilayah['persen_belum_bekerja']:.1f}%, dan kerusakan SD–SMP {top_wilayah['persen_rusak_sd_smp']:.1f}%. "
-            f"Model AI K-Means mengelompokkan 11 kelurahan ke C1 (BANSOS/disabilitas di atas prediksi penduduk) dan 25 ke C2."
+            f"proporsi belum/tidak bekerja {top_wilayah['persen_belum_bekerja']:.1f}%, dan kerusakan SD–SMP {top_wilayah['persen_rusak_sd_smp']:.1f}%."
         ),
     })
 
@@ -526,8 +588,29 @@ def dashboard_top_insight(request):
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def dashboard_recommendations(request):
-    data = get_regional_data()
+    try:
+        from dashboard.models import Recommendation
 
+        top_recs = list(
+            Recommendation.objects.filter(source_key__startswith="SITUAH:")
+            .order_by("prioritas", "id")[:3]
+        )
+        if top_recs:
+            return JsonResponse(
+                [
+                    {
+                        "number": idx + 1,
+                        "title": rec.judul,
+                        "description": f"{rec.lokasi} • {rec.sektor} • OPD: {rec.opd}",
+                    }
+                    for idx, rec in enumerate(top_recs)
+                ],
+                safe=False,
+            )
+    except Exception:
+        pass
+
+    data = get_regional_data()
     if not data:
         return JsonResponse([], safe=False)
 

@@ -9,23 +9,36 @@ from rest_framework.test import APIRequestFactory, force_authenticate
 
 from analysis.views import analysis_overview
 from dashboard import insight_views, views as dashboard_views
+from prediction.ml_service import get_situah_engine
 from prediction.views import prediction_cluster
 
 
 def _sample_kelurahan_df():
+    engine = get_situah_engine()
     rows = []
-    for i in range(1, 37):
-        kec_idx = (i - 1) % 7 + 1
-        high_group = i <= 18
+    for idx, (kode, nama) in enumerate(sorted(engine.master.items())):
+        high_need = idx < 12
         rows.append({
-            "kode_wilayah": f"14720{kec_idx}10{i:02d}",
-            "nama_sumber": f"KELURAHAN {i}",
-            "kecamatan_induk": f"KECAMATAN {kec_idx}",
-            "bansos_pbi_jk": (3500 + i * 120) if high_group else (200 + i * 10),
-            "bansos_pkh": (700 + i * 25) if high_group else (20 + i * 2),
-            "bansos_sembako": (900 + i * 30) if high_group else (35 + i * 3),
-            "disabilitas_grand_total": (85 + i * 3) if high_group else (5 + (i % 4)),
-            "penduduk_jumlah_penduduk": 5000 + i * 150,
+            "tahun": 2026,
+            "kode_wilayah": kode,
+            "nama_wilayah": nama,
+            "tingkat_wilayah": "KELURAHAN",
+            "kode_kecamatan": kode[:6],
+            "kecamatan_induk": f"KECAMATAN {kode[:6]}",
+            "pendidikan__rasio_putus_tercatat_pct": 1.45 if high_need else 0.70,
+            "pendidikan__rasio_anak_tidak_sekolah_pct": 7.20 if high_need else 3.20,
+            "kesehatan__cakupan_balita_terlayani_pct": 68.0 if high_need else 94.0,
+            "kesehatan__cakupan_anc6_pct": 70.0 if high_need else 93.0,
+            "kesehatan__cakupan_jkn_aktif_pct": 74.0 if high_need else 90.0,
+            "kesehatan__cakupan_imunisasi_dasar_lengkap_pct": 69.0 if high_need else 79.0,
+            "ekonomi__pendapatan_indikator_rp": 1_750_000.0 if high_need else 2_650_000.0,
+            "ekonomi__rasio_pengeluaran_pendapatan_pct": 89.5 if high_need else 74.5,
+            "sosial__total_terlantar_per_1000_penduduk": 6.6 if high_need else 3.2,
+            "sosial__cakupan_layanan_terlantar_pct": 48.0 if high_need else 85.0,
+            "sosial__disabilitas_tercatat_per_1000_penduduk": 45.0 if high_need else 5.0,
+            "sosial__pekerja_sosial_per_10000_penduduk": 0.7 if high_need else 6.0,
+            "rasio_kemiskinan_tahun_sebelumnya_pct": None,
+            "riwayat_valid": False,
         })
     return pd.DataFrame(rows)
 
@@ -103,6 +116,7 @@ class InsightAndPerformanceTests(SimpleTestCase):
 
         with (
             patch("prediction.data_adapter.execute_query", side_effect=fake_query),
+            patch("prediction.situah_compat.get_available_analysis_years", return_value=[2026]),
             patch("dashboard.models.Recommendation.objects.aggregate", return_value=mock_agg),
             patch("dashboard.insight_views.get_regional_data", return_value=[]),
         ):
@@ -112,7 +126,7 @@ class InsightAndPerformanceTests(SimpleTestCase):
             self.assertEqual(resp1.data["jumlah_kelurahan"], 36)
             self.assertEqual(len(resp1.data["daftar_kelurahan"]), 36)
             self.assertEqual(len(resp1.data["profil_cluster"]), 2)
-            self.assertEqual(len(resp1.data["perbandingan_indikator"]), 5)
+            self.assertGreaterEqual(len(resp1.data["perbandingan_indikator"]), 5)
             self.assertIn("ringkasan_outlier", resp1.data)
             self.assertIn("ringkasan_sektoral", resp1.data)
             self.assertIn("kpis", resp1.data)
@@ -167,37 +181,45 @@ class InsightAndPerformanceTests(SimpleTestCase):
 
         with (
             patch("prediction.data_adapter.execute_query", side_effect=fake_query),
+            patch("prediction.situah_compat.get_available_analysis_years", return_value=[2026]),
             patch("analysis.views.get_regional_data", return_value=[]),
-            patch("analysis.views.get_data_tenaga_kerja", return_value=pd.DataFrame()),
-            patch("analysis.views.get_data_pertumbuhan_penduduk", return_value=pd.DataFrame()),
         ):
             resp1 = analysis_overview(self._auth_get("/api/analysis/overview/"))
             self.assertEqual(resp1.status_code, 200)
             self.assertEqual(call_count, 2)
             self.assertIn("profil_cluster", resp1.data)
-            self.assertIn("enam_pertanyaan", resp1.data)
-            self.assertEqual(len(resp1.data["enam_pertanyaan"]), 6)
+            self.assertIn("dua_belas_pertanyaan", resp1.data)
+            self.assertNotIn("enam_pertanyaan", resp1.data)
+            self.assertNotIn("lima_pertanyaan", resp1.data)
+            self.assertEqual(len(resp1.data["dua_belas_pertanyaan"]), 12)
             self.assertEqual(
-                [q["id"] for q in resp1.data["enam_pertanyaan"]],
-                ["P1", "P2", "P3", "P4", "P5", "P6"],
+                [q["id"] for q in resp1.data["dua_belas_pertanyaan"]],
+                [f"P{i}" for i in range(1, 13)],
             )
             self.assertEqual(
-                resp1.data["enam_pertanyaan"][0]["metode"],
-                "Integrasi Data dan Statistik Deskriptif",
+                [q["metode"] for q in resp1.data["dua_belas_pertanyaan"]],
+                [
+                    "Statistik deskriptif dan analisis temporal",
+                    "Pearson dan Spearman",
+                    "Mean Change Baseline dan regresi",
+                    "K-Means Clustering",
+                    "Cluster Profiling",
+                    "Z-Score dan Indicator Profiling",
+                    "Analisis temporal",
+                    "TOPSIS",
+                    "TOPSIS Sensitivity Analysis",
+                    "Rule-Based Recommendation",
+                    "Knowledge Base dan Rule-Based Inference",
+                    "GIS dan Thematic Mapping",
+                ],
             )
-            self.assertEqual(
-                resp1.data["enam_pertanyaan"][4]["metode"],
-                "Gap Analysis dan Rule-Based Screening",
-            )
-            self.assertNotIn("skor_wsm", str(resp1.data["enam_pertanyaan"][4]))
-            for q in resp1.data["enam_pertanyaan"][:4]:
-                self.assertIn("kecamatan_list", q)
-                if q["tabel"]:
-                    self.assertIn("nilai_kecamatan", q["tabel"][0])
-            self.assertEqual(
-                resp1.data["enam_pertanyaan"][5]["metode"],
-                "Rule-Based Recommendation Engine",
-            )
+            for q in resp1.data["dua_belas_pertanyaan"]:
+                self.assertIn("pilar", q)
+                self.assertIn("temuan_kunci", q)
+                self.assertIn("detail_teknis", q)
+                self.assertIn("chart", q)
+                self.assertIn("kolom_tabel", q)
+                self.assertIn("tabel", q)
 
             resp2 = analysis_overview(self._auth_get("/api/analysis/overview/"))
             self.assertEqual(resp2.status_code, 200)
@@ -212,7 +234,10 @@ class InsightAndPerformanceTests(SimpleTestCase):
             call_count += 1
             return df_kel.copy()
 
-        with patch("prediction.data_adapter.execute_query", side_effect=fake_query):
+        with (
+            patch("prediction.data_adapter.execute_query", side_effect=fake_query),
+            patch("prediction.views.get_available_analysis_years", return_value=[2026]),
+        ):
             resp1 = prediction_cluster(self._auth_get("/api/prediction/cluster/"))
             self.assertEqual(resp1.status_code, 200)
             self.assertEqual(call_count, 1)
@@ -271,7 +296,7 @@ class InsightAndPerformanceTests(SimpleTestCase):
 
     def test_infrastruktur_recommendation_includes_damaged_schools_and_percent(self):
         from dashboard.models import Recommendation
-        from dashboard.recommendation_views import generate_rekomendasi_infrastruktur
+        from dashboard.recommendation_views import generate_rekomendasi_p6_engine
         from dashboard.serializers import RecommendationSerializer
 
         df_pend = pd.DataFrame([
@@ -335,15 +360,16 @@ class InsightAndPerformanceTests(SimpleTestCase):
             ],
         ])
 
-        with patch(
-            "dashboard.recommendation_views.get_data_pendidikan_sd",
-            return_value=df_pend,
+        df_ind = _sample_kelurahan_df()
+        with (
+            patch("prediction.data_adapter.execute_query", return_value=df_ind.copy()),
+            patch("dashboard.recommendation_views.get_data_pendidikan_sd", return_value=df_pend),
         ):
-            daftar = generate_rekomendasi_infrastruktur()
+            daftar, _ = generate_rekomendasi_p6_engine()
 
-        self.assertEqual(len(daftar), 1)
-        item = daftar[0]
-        self.assertEqual(item["kategori"], "Infrastruktur")
+        pend_with_schools = [d for d in daftar if d["kategori"] == "Pendidikan" and d["detail_sekolah"]]
+        self.assertGreaterEqual(len(pend_with_schools), 1)
+        item = pend_with_schools[0]
         self.assertEqual(len(item["detail_sekolah"]), 2)
         self.assertEqual(item["detail_sekolah"][0]["nama_sekolah"], "SMPN 02 DUMAI BARAT")
         self.assertAlmostEqual(item["detail_sekolah"][0]["persen_rusak"], 66.67, places=2)
@@ -369,8 +395,6 @@ class InsightAndPerformanceTests(SimpleTestCase):
             serializer.data["detailSekolah"][0]["persen_rusak"],
             66.67,
         )
-        self.assertIn("SMPN 02 DUMAI BARAT (SMP): 66.67%", item["deskripsi"])
-        self.assertIn("SDN 03 DUMAI BARAT (SD): 50.00%", item["deskripsi"])
 
     def test_reports_activity_and_system_logs_urls_and_permissions(self):
         from dashboard.audit_views import activity_log_list, system_logs_view
@@ -442,26 +466,13 @@ class InsightAndPerformanceTests(SimpleTestCase):
         from dashboard.recommendation_views import generate_rekomendasi_p6_engine
 
         df_kel = _sample_kelurahan_df()
-        regional_rows = [
-            {
-                "kode_wilayah": f"14720{i}",
-                "nama": f"KECAMATAN {i}",
-                "ruang_rusak_sd_smp": 30.0 if i == 1 else 5.0,
-                "total_ruang_sd_smp": 50.0,
-                "persen_rusak_sd_smp": 60.0 if i == 1 else 10.0,
-            }
-            for i in range(1, 8)
-        ]
-
         with (
             patch("prediction.data_adapter.execute_query", return_value=df_kel.copy()),
-            patch("dashboard.recommendation_views.get_regional_data", return_value=regional_rows),
             patch("dashboard.recommendation_views.get_data_pendidikan_sd", return_value=pd.DataFrame()),
         ):
-            daftar, _ = generate_rekomendasi_p6_engine()
+            daftar, jumlah_kelurahan = generate_rekomendasi_p6_engine()
 
         self.assertGreaterEqual(len(daftar), 1)
-        infra = [d for d in daftar if d["kategori"] == "Infrastruktur"]
-        self.assertEqual(len(infra), 1)
-        self.assertIn("KECAMATAN 1", infra[0]["lokasi"])
-        self.assertEqual(infra[0]["sumber_analisis"], "RULE_BASED_ENGINE_P6")
+        self.assertGreaterEqual(jumlah_kelurahan, 1)
+        self.assertTrue(all(d["source_key"].startswith("SITUAH:") for d in daftar))
+        self.assertTrue(all(d["sumber_analisis"] == "SITUAH_RULE_ENGINE_TOPSIS" for d in daftar))

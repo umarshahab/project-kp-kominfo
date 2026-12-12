@@ -434,9 +434,9 @@ export const MOCK_INSIGHTS = {
   sintesisKebijakan: {
     judul: 'Kesimpulan & Rekomendasi Utama',
     ringkasan:
-      'Model D_RESIDUAL_PENDUDUK mengelompokkan 36 kelurahan menjadi C1 (11 kelurahan) dan C2 (25 kelurahan) serta menandai 8 kelurahan outlier untuk verifikasi instansi.',
-    model: 'D_RESIDUAL_PENDUDUK (K-Means D-Residual K2)',
-    statusModel: 'ANALITIS_BERSYARAT_BUKAN_OPERASIONAL',
+      'Model SITUAH v1.1.0 mengelompokkan 36 kelurahan menjadi C01/C1 (17 kelurahan) dan C02/C2 (19 kelurahan) serta memeringkat prioritas penanganan menggunakan metode TOPSIS.',
+    model: 'SITUAH v1.1.0 (StandardScaler + KMeans + PCA + Profiling + Rule-Based + TOPSIS)',
+    statusModel: 'SIMULASI_TEKNIS',
     statusAnalisis: 'USULAN_BELUM_DIVALIDASI_INSTANSI',
     metrikUtama: [
       { label: 'Klaster Model K-Means', nilai: 'C1: 11 Kel | C2: 25 Kel' },
@@ -473,7 +473,7 @@ export const MOCK_INSIGHTS = {
     },
   ],
   catatan:
-    'C1 dan C2 merupakan label kelompok hasil pengelompokan K-Means D-Residual K2.',
+    'C01/C1 dan C02/C2 merupakan label kelompok hasil pengelompokan model SITUAH v1.1.0.',
 }
 
 export const MOCK_REPORTS = [

@@ -1,72 +1,87 @@
-from pathlib import Path
+import json
+import sys
 from functools import lru_cache
+from pathlib import Path
 
-import joblib
-
-from ml_models.engine import DumaiEngine
+import pandas as pd
+from django.core.cache import cache
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-MODEL_PATH = (
-    BASE_DIR
-    / "ml_models"
-    / "Model_KMeans_D_Residual_K2_Dumai.joblib"
-)
+DEPLOYMENT_DIR = BASE_DIR / "ml_models" / "deployment"
+PIPELINE_DIR = DEPLOYMENT_DIR / "PIPELINE"
+if str(PIPELINE_DIR) not in sys.path:
+    sys.path.insert(0, str(PIPELINE_DIR))
 
+from situah_engine import SituahEngine  # noqa: E402
 
-REQUIRED_MODEL_KEYS = {
-    "nama_model",
-    "jumlah_cluster",
-    "model_kmeans",
-    "koefisien_residual_penduduk",
-    "scaler_residual_bansos",
-    "scaler_residual_disabilitas",
-    "scaler_fitur_akhir",
-    "urutan_indikator",
-    "status",
-}
+SITUAH_CACHE_PREFIX = "situah:analysis:v1"
+SITUAH_CACHE_TTL = 60
 
 
 @lru_cache(maxsize=1)
-def load_models():
+def get_situah_engine():
+    """Memuat dan memvalidasi SituahEngine resmi dari DATA_DEPLOYMENT (checksum SHA-256)."""
+    return SituahEngine(DEPLOYMENT_DIR)
+
+
+def serialize_situah_result(hasil):
+    """Mengonversi seluruh DataFrame output SituahEngine menjadi list dict JSON-safe (NaN -> None)."""
+    serialized = {}
+    for key, value in hasil.items():
+        if isinstance(value, pd.DataFrame):
+            serialized[key] = json.loads(
+                value.to_json(
+                    orient="records",
+                    force_ascii=False,
+                    double_precision=15,
+                )
+            )
+        else:
+            serialized[key] = value
+    return serialized
+
+
+def run_situah_analysis(
+    tahun=None,
+    skenario_bobot="BOBOT_SETARA",
+    *,
+    force_refresh=False,
+    df_indikator=None,
+):
     """
-    Memuat dan memvalidasi model K-Means Dumai.
-
-    Model hanya dimuat satu kali selama cache aktif.
+    Menjalankan pipeline penuh SituahEngine (5 PKL: clustering, profiling,
+    recommendation, TOPSIS 5 skenario, estimasi kemiskinan) dari data PostgreSQL.
     """
+    from prediction.data_adapter import get_data_indikator_kelurahan, get_data_kesiapan_situah
 
-    if not MODEL_PATH.exists():
-        raise FileNotFoundError(
-            f"File model tidak ditemukan: {MODEL_PATH}"
-        )
+    engine = get_situah_engine()
+    if skenario_bobot not in engine.topsis["bobot_skenario"]:
+        raise ValueError(f"Skenario bobot tidak tersedia: {skenario_bobot}")
 
-    models = joblib.load(MODEL_PATH)
+    use_cache = df_indikator is None and not force_refresh
+    cache_year = int(tahun) if tahun is not None else "latest"
+    cache_key = f"{SITUAH_CACHE_PREFIX}:{cache_year}:{skenario_bobot}"
 
-    if not isinstance(models, dict):
-        raise TypeError(
-            "Bundle model harus berupa dictionary."
-        )
+    if use_cache:
+        cached = cache.get(cache_key)
+        if cached is not None:
+            return cached
 
-    missing = REQUIRED_MODEL_KEYS - set(models.keys())
+    df = get_data_indikator_kelurahan(tahun=tahun) if df_indikator is None else df_indikator.copy()
+    readiness = get_data_kesiapan_situah(df=df, tahun=tahun)
+    if not readiness["siap"]:
+        raise ValueError(readiness["pesan"])
 
-    if missing:
-        raise ValueError(
-            f"Komponen model tidak lengkap: {sorted(missing)}"
-        )
+    raw_output = engine.run_analysis(
+        df,
+        skenario_bobot=skenario_bobot,
+        input_tervalidasi=True,
+    )
+    payload = serialize_situah_result(raw_output)
 
-    return models
+    if use_cache:
+        cache.set(cache_key, payload, SITUAH_CACHE_TTL)
 
-
-@lru_cache(maxsize=1)
-def get_prediction_engine():
-    """
-    Menghasilkan instance DumaiEngine.
-
-    Bundle model diberikan langsung ke engine sehingga
-    tidak perlu membaca file joblib untuk kedua kalinya.
-    """
-
-    models = load_models()
-
-    return DumaiEngine(models)
+    return payload
