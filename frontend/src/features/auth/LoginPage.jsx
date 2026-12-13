@@ -3,25 +3,37 @@ import { useNavigate, useLocation, Link } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Eye, EyeOff, ArrowRight, ArrowLeft, AlertCircle, KeyRound } from 'lucide-react'
+import { Eye, EyeOff, ArrowRight, ArrowLeft, AlertCircle, ShieldAlert, Clock } from 'lucide-react'
 import { useAuthStore } from '@/store/useAuthStore'
 import { DumaiLogo } from '@/components/layout/DumaiBrand'
 import { Button } from '@/components/ui/Button'
 import { Modal } from '@/components/ui/Modal'
-import { MOCK_USERS } from '@/mocks/mockData'
 
 const loginSchema = z.object({
   email: z.string().min(1, 'Email wajib diisi').email('Format email tidak valid'),
   password: z.string().min(1, 'Kata sandi wajib diisi'),
 })
 
+function formatCountdown(totalSeconds) {
+  const secs = Math.max(0, Math.floor(totalSeconds || 0))
+  const hours = Math.floor(secs / 3600)
+  const minutes = Math.floor((secs % 3600) / 60)
+  const remSeconds = secs % 60
+  if (hours > 0) {
+    return `${hours}j ${String(minutes).padStart(2, '0')}m ${String(remSeconds).padStart(2, '0')}d`
+  }
+  return `${String(minutes).padStart(2, '0')}:${String(remSeconds).padStart(2, '0')}`
+}
+
 export function LoginPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [forgotModalOpen, setForgotModalOpen] = useState(false)
   const [forgotEmail, setForgotEmail] = useState('')
   const [forgotSuccess, setForgotSuccess] = useState(false)
+  const [remainingSeconds, setRemainingSeconds] = useState(0)
+  const [blockedEmail, setBlockedEmail] = useState('')
 
-  const { user, isAuthenticated, login, isLoggingIn, error, clearError } = useAuthStore()
+  const { user, isAuthenticated, login, isLoggingIn, error, loginMeta, clearError } = useAuthStore()
   const navigate = useNavigate()
   const location = useLocation()
 
@@ -33,31 +45,57 @@ export function LoginPage() {
     }
   }, [isAuthenticated, user, navigate, from])
 
+  useEffect(() => {
+    if (!loginMeta?.retryAfterSeconds) {
+      setRemainingSeconds(0)
+      return undefined
+    }
+    const initial = Math.max(0, Math.ceil(loginMeta.retryAfterSeconds))
+    setRemainingSeconds(initial)
+
+    const timer = window.setInterval(() => {
+      setRemainingSeconds((prev) => {
+        if (prev <= 1) {
+          window.clearInterval(timer)
+          return 0
+        }
+        return prev - 1
+      })
+    }, 1000)
+
+    return () => window.clearInterval(timer)
+  }, [loginMeta])
+
   const {
     register,
     handleSubmit,
-    setValue,
+    watch,
     formState: { errors },
   } = useForm({
     resolver: zodResolver(loginSchema),
     defaultValues: {
-      email: 'admin@dumai.go.id',
-      password: 'admin123',
+      email: '',
+      password: '',
     },
   })
 
+  const watchedEmail = (watch('email') || '').trim().toLowerCase()
+  const isSameBlockedEmail = Boolean(blockedEmail && watchedEmail === blockedEmail)
+  const isAccountLocked = Boolean(isSameBlockedEmail && loginMeta?.locked && remainingSeconds > 0)
+  const isInCooldown = Boolean(isSameBlockedEmail && loginMeta?.cooldown && remainingSeconds > 0)
+  const isLoginTemporarilyBlocked = isAccountLocked || isInCooldown
+
   const onSubmit = async (data) => {
+    const normalizedEmail = (data.email || '').trim().toLowerCase()
     clearError()
     const result = await login(data.email, data.password)
     if (result.success) {
+      setBlockedEmail('')
+      setRemainingSeconds(0)
       navigate(from, { replace: true })
+    } else if (result.meta?.locked || result.meta?.cooldown) {
+      setBlockedEmail(normalizedEmail)
     }
-  }
-
-  const handleQuickLogin = (mockUser) => {
-    setValue('email', mockUser.email)
-    setValue('password', mockUser.password)
-    clearError()
   }
 
   const handleForgotPassword = (e) => {
@@ -70,7 +108,7 @@ export function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-surface-bg flex flex-col justify-center items-center p-4 relative">
+    <main className="min-h-screen bg-surface-bg flex flex-col justify-center items-center p-4 relative">
       {/* Background soft ambient accents */}
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-4xl h-72 bg-gradient-to-b from-blue-100/50 to-transparent pointer-events-none" />
 
@@ -88,11 +126,34 @@ export function LoginPage() {
           </div>
         </div>
 
-        {/* Global Error Banner */}
+        {/* Global Error / Lockout Banner */}
         {error && (
-          <div className="mb-6 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-start gap-2.5 animate-in fade-in">
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-            <span className="leading-snug">{error}</span>
+          <div
+            className={`mb-6 p-3.5 rounded-xl border text-xs flex items-start gap-2.5 animate-in fade-in ${
+              loginMeta?.locked
+                ? 'bg-red-50 border-red-300 text-red-800'
+                : isInCooldown
+                  ? 'bg-amber-50 border-amber-300 text-amber-800'
+                  : 'bg-rose-50 border-rose-200 text-rose-700'
+            }`}
+          >
+            {loginMeta?.locked ? (
+              <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5 text-red-600" />
+            ) : isInCooldown ? (
+              <Clock className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
+            ) : (
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+            )}
+            <div className="flex-1 space-y-1">
+              <p className="leading-snug font-medium">{error}</p>
+              {isSameBlockedEmail && remainingSeconds > 0 && (
+                <p className="text-[11px] font-semibold">
+                  {loginMeta?.locked
+                    ? `Pembekuan berakhir dalam: ${formatCountdown(remainingSeconds)}`
+                    : `Coba kembali dalam: ${formatCountdown(remainingSeconds)}`}
+                </p>
+              )}
+            </div>
           </div>
         )}
 
@@ -106,6 +167,7 @@ export function LoginPage() {
             <input
               id="email-input"
               type="email"
+              autoComplete="email"
               placeholder="Ketik Email"
               className={`form-input ${errors.email ? 'border-rose-400 focus:ring-rose-200 focus:border-rose-500' : ''}`}
               {...register('email')}
@@ -133,15 +195,16 @@ export function LoginPage() {
               <input
                 id="password-input"
                 type={showPassword ? 'text' : 'password'}
+                autoComplete="current-password"
                 placeholder="••••••••"
-                className={`form-input pr-10 ${errors.password ? 'border-rose-400 focus:ring-rose-200 focus:border-rose-500' : ''}`}
+                className={`form-input pr-11 ${errors.password ? 'border-rose-400 focus:ring-rose-200 focus:border-rose-500' : ''}`}
                 {...register('password')}
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
                 aria-label={showPassword ? 'Sembunyikan password' : 'Lihat password'}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center rounded-md text-gray-500 hover:text-gray-700 hover:bg-gray-100/70 transition-colors"
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
@@ -158,10 +221,15 @@ export function LoginPage() {
             size="lg"
             fullWidth
             loading={isLoggingIn}
+            disabled={isLoginTemporarilyBlocked}
             rightIcon={ArrowRight}
-            className="py-3 mt-2 text-sm font-semibold rounded-xl bg-primary hover:bg-primary-600 shadow-md shadow-primary/20"
+            className="py-3 mt-2 text-sm font-semibold rounded-xl bg-primary hover:bg-primary-600 shadow-md shadow-primary/20 disabled:opacity-60"
           >
-            LOGIN
+            {isAccountLocked
+              ? `Akun Dibekukan (${formatCountdown(remainingSeconds)})`
+              : isInCooldown
+                ? `Tunggu ${formatCountdown(remainingSeconds)}`
+                : 'LOGIN'}
           </Button>
         </form>
 
@@ -174,26 +242,6 @@ export function LoginPage() {
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Kembali ke Beranda</span>
           </Link>
-        </div>
-
-        {/* Quick Test Credentials Box */}
-        <div className="mt-8 pt-5 border-t border-gray-100">
-          <p className="text-[10px] uppercase font-bold text-gray-400 tracking-wider text-center mb-2.5 flex items-center justify-center gap-1">
-            <KeyRound className="w-3 h-3 text-primary" /> Akun Mock untuk Pengujian
-          </p>
-          <div className="grid grid-cols-3 gap-2">
-            {MOCK_USERS.map((u) => (
-              <button
-                key={u.role}
-                type="button"
-                onClick={() => handleQuickLogin(u)}
-                className="px-2 py-1.5 rounded-lg border border-gray-200 hover:border-primary/50 hover:bg-blue-50/50 text-[11px] text-gray-700 font-medium transition-all text-center"
-              >
-                <span className="capitalize block font-semibold text-primary">{u.role}</span>
-                <span className="text-[9px] text-gray-400 block truncate">{u.name.split(' ')[0]}</span>
-              </button>
-            ))}
-          </div>
         </div>
       </div>
 
@@ -238,9 +286,9 @@ export function LoginPage() {
       </Modal>
 
       {/* Footer info */}
-      <p className="mt-8 text-xs text-gray-400 text-center relative z-10">
+      <p className="mt-8 text-xs text-gray-600 text-center relative z-10">
         © 2025 Dinas Komunikasi, Informatika, Statistik dan Persandian Kota Dumai
       </p>
-    </div>
+    </main>
   )
 }

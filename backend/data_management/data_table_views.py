@@ -1,4 +1,5 @@
 
+import logging
 from io import BytesIO
 
 from django.db import connection
@@ -12,8 +13,27 @@ from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.authentication import SessionAuthentication
 from dashboard.audit import record_activity
+from dashboard.models import Recommendation
+from dashboard.recommendation_views import jalankan_generator_rekomendasi
+from prediction.data_adapter import get_latest_analysis_year
+from prediction.ml_service import invalidate_situah_cache
 
 from .views import CategoryPermission
+
+logger = logging.getLogger(__name__)
+
+
+def _resync_recommendations_after_delete():
+    """Menyelaraskan kembali tabel Recommendation setelah penghapusan data di Data Table."""
+    try:
+        latest_ready = get_latest_analysis_year()
+        if latest_ready is None:
+            Recommendation.objects.filter(source_key__startswith="SITUAH:").delete()
+            return {"success": True, "pruned_all": True}
+        return jalankan_generator_rekomendasi()
+    except Exception:
+        logger.warning("Gagal menyelaraskan rekomendasi pasca-hapus data.", exc_info=True)
+        return {"success": False}
 
 
 # =========================================================
@@ -764,12 +784,23 @@ class DataTableDeleteAPIView(
         tahun = request.data.get("tahun")
         scope = (request.data.get("scope") or "").strip()
 
-        if scope == "dataset":
+        if scope == "dataset" and (tahun is None or str(tahun).strip() == ""):
+            confirm_all_years = bool(request.data.get("confirm_all_years") is True)
+            if dataset.get("has_year") and not confirm_all_years:
+                return Response(
+                    {
+                        "detail": (
+                            "Penghapusan seluruh tabel tanpa filter tahun ditolak demi keamanan data historis. "
+                            "Sertakan parameter 'tahun' untuk menghapus data pada tahun tertentu saja."
+                        )
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
             with connection.cursor() as cursor:
                 cursor.execute(f'DELETE FROM public."{table_name}"')
                 deleted = cursor.rowcount
-            from django.core.cache import cache
-            cache.clear()
+            invalidate_situah_cache()
+            rec_sync = _resync_recommendations_after_delete()
             record_activity(
                 request,
                 "menghapus seluruh data pada dataset",
@@ -779,7 +810,8 @@ class DataTableDeleteAPIView(
             return Response({
                 "success": True,
                 "deleted_count": deleted,
-                "message": f"Seluruh {deleted} baris data pada {dataset['label']} berhasil dihapus.",
+                "recommendations_synced": bool(rec_sync.get("success")),
+                "message": f"Seluruh {deleted} baris data pada {dataset['label']} berhasil dihapus dan rekomendasi disinkronkan.",
             })
 
         if row_id is not None and str(row_id).strip() != "":
@@ -801,8 +833,8 @@ class DataTableDeleteAPIView(
                     {"detail": "Data baris tidak ditemukan atau sudah terhapus."},
                     status=status.HTTP_404_NOT_FOUND,
                 )
-            from django.core.cache import cache
-            cache.clear()
+            invalidate_situah_cache()
+            rec_sync = _resync_recommendations_after_delete()
             record_activity(
                 request,
                 "menghapus data tabel sektoral",
@@ -812,7 +844,8 @@ class DataTableDeleteAPIView(
             return Response({
                 "success": True,
                 "deleted_count": deleted,
-                "message": f"1 baris data pada {dataset['label']} berhasil dihapus.",
+                "recommendations_synced": bool(rec_sync.get("success")),
+                "message": f"1 baris data pada {dataset['label']} berhasil dihapus dan rekomendasi disinkronkan.",
             })
 
         if dataset.get("has_year") and tahun is not None and str(tahun).strip() != "":
@@ -829,8 +862,8 @@ class DataTableDeleteAPIView(
                     [tahun_int],
                 )
                 deleted = cursor.rowcount
-            from django.core.cache import cache
-            cache.clear()
+            invalidate_situah_cache(tahun=tahun_int)
+            rec_sync = _resync_recommendations_after_delete()
             record_activity(
                 request,
                 "menghapus data tabel per tahun",
@@ -840,7 +873,8 @@ class DataTableDeleteAPIView(
             return Response({
                 "success": True,
                 "deleted_count": deleted,
-                "message": f"{deleted} baris data {dataset['label']} tahun {tahun_int} berhasil dihapus.",
+                "recommendations_synced": bool(rec_sync.get("success")),
+                "message": f"{deleted} baris data {dataset['label']} tahun {tahun_int} berhasil dihapus dan rekomendasi disinkronkan.",
             })
 
         return Response(

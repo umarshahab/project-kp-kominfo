@@ -9,8 +9,18 @@ from django.http import JsonResponse
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 
-REGIONAL_DATA_CACHE_KEY = "dashboard:regional_data:v4"
-REGIONAL_DATA_CACHE_TTL = 60
+REGIONAL_DATA_CACHE_KEY = "dashboard:regional_data:v5"
+REGIONAL_DATA_CACHE_TTL = 120
+DASHBOARD_WIDGET_CACHE_TTL = 300
+
+
+def _dashboard_cache_version():
+    try:
+        from prediction.ml_service import get_situah_cache_version
+
+        return get_situah_cache_version()
+    except Exception:
+        return 1
 
 
 def fetch_all(sql, params=None):
@@ -46,7 +56,7 @@ def get_regional_data(tahun=None):
     - Bantuan Sosial (bantuan_sosial)
     - Disabilitas (disabilitas)
     - Tenaga Kerja (pekerjaan_penduduk)
-    - Pendidikan SD-SMP (sekolah + kerusakan_sarana_pendidikan)
+    - Pendidikan SD–SMP–SMA (sekolah + kerusakan_sarana_pendidikan)
     - Fasilitas Kesehatan & Imunisasi (fasilitas_kesehatan + imunisasi)
     Sekaligus mengurutkan peringkat wilayah berdasarkan rasio penerima BANSOS.
     """
@@ -61,7 +71,21 @@ def get_regional_data(tahun=None):
         WITH target AS (
             SELECT COALESCE(
                 %s::integer,
-                COALESCE((SELECT MAX(tahun) FROM penduduk_jenis_kelamin), 2026)
+                (
+                    SELECT p.tahun
+                    FROM penduduk_jenis_kelamin p
+                    WHERE EXISTS (
+                        SELECT 1 FROM pendapatan_penduduk pp WHERE pp.tahun = p.tahun
+                    )
+                      AND EXISTS (
+                        SELECT 1 FROM sekolah s WHERE s.tahun = p.tahun AND COALESCE(s.peserta_didik, 0) > 0
+                    )
+                    GROUP BY p.tahun
+                    ORDER BY p.tahun DESC
+                    LIMIT 1
+                ),
+                (SELECT MAX(tahun) FROM penduduk_jenis_kelamin),
+                2026
             ) AS yr
         ),
         pop AS (
@@ -126,9 +150,9 @@ def get_regional_data(tahun=None):
         school AS (
             SELECT
                 LEFT(kode_wilayah, 6) AS kode_kecamatan,
-                COUNT(*) AS jumlah_sekolah,
-                COUNT(*) FILTER (WHERE UPPER(TRIM(jenjang_pendidikan)) IN ('SD', 'SMP')) AS jumlah_sekolah_sd_smp,
-                COALESCE(SUM(peserta_didik), 0) AS peserta_didik
+                COUNT(*) FILTER (WHERE UPPER(TRIM(jenjang_pendidikan)) IN ('SD', 'SMP', 'SMA')) AS jumlah_sekolah,
+                COUNT(*) FILTER (WHERE UPPER(TRIM(jenjang_pendidikan)) IN ('SD', 'SMP', 'SMA')) AS jumlah_sekolah_sd_smp,
+                COALESCE(SUM(peserta_didik) FILTER (WHERE UPPER(TRIM(jenjang_pendidikan)) IN ('SD', 'SMP', 'SMA')), 0) AS peserta_didik
             FROM sekolah, target
             WHERE kode_wilayah IS NOT NULL
               AND tahun = target.yr
@@ -149,10 +173,11 @@ def get_regional_data(tahun=None):
                 ON TRIM(s.npsn) = TRIM(k.npsn)
                AND s.tahun = k.tahun
             WHERE k.tahun = target.yr
-              AND UPPER(TRIM(s.jenjang_pendidikan)) IN ('SD', 'SMP')
+              AND UPPER(TRIM(s.jenjang_pendidikan)) IN ('SD', 'SMP', 'SMA')
             GROUP BY LEFT(s.kode_wilayah, 6)
         )
         SELECT
+            target.yr AS tahun,
             w.kode_wilayah,
             w.nama_wilayah,
             COALESCE(pop.penduduk, 0) AS penduduk,
@@ -178,6 +203,7 @@ def get_regional_data(tahun=None):
             COALESCE(kerusakan.ruang_baik, 0) AS ruang_baik,
             COALESCE(kerusakan.ruang_rusak, 0) AS ruang_rusak
         FROM wilayah w
+        CROSS JOIN target
         LEFT JOIN pop ON pop.kode_wilayah = w.kode_wilayah
         LEFT JOIN bansos ON bansos.kode_wilayah = w.kode_wilayah
         LEFT JOIN disab ON disab.kode_wilayah = w.kode_wilayah
@@ -225,6 +251,7 @@ def get_regional_data(tahun=None):
         ])
 
         result.append({
+            "tahun": int(item["tahun"]) if item.get("tahun") is not None else parsed_year,
             "kode_wilayah": item["kode_wilayah"],
             "id": item["nama_wilayah"].lower().replace(" ", "-"),
             "nama": item["nama_wilayah"],
@@ -303,6 +330,12 @@ def pearson_correlation(x_values, y_values):
 @permission_classes([IsAuthenticated])
 def dashboard_summary(request):
     tahun = request.GET.get("tahun")
+    parsed_year_val = _parse_year_param(tahun)
+    cache_key = f"dashboard:summary:v5:v{_dashboard_cache_version()}:{parsed_year_val or 'latest'}"
+    cached_summary = cache.get(cache_key)
+    if cached_summary is not None:
+        return JsonResponse(cached_summary)
+
     data = get_regional_data(tahun=tahun)
 
     total_penduduk = sum(row["penduduk"] for row in data)
@@ -322,7 +355,14 @@ def dashboard_summary(request):
     total_ruang = sum(row["total_ruang_sd_smp"] for row in data)
     persen_rusak_sd_smp = (total_ruang_rusak / total_ruang * 100) if total_ruang > 0 else 0
 
-    return JsonResponse({
+    resolved_year = (
+        parsed_year_val
+        if parsed_year_val is not None
+        else (next((r.get("tahun") for r in data if r.get("tahun") is not None), None) or 2026)
+    )
+
+    payload = {
+        "tahun": resolved_year,
         "kpi": [
             {
                 "id": "bansos",
@@ -338,11 +378,11 @@ def dashboard_summary(request):
                 "id": "pendidikan",
                 "icon": "book-open",
                 "color": "blue",
-                "title": "Pendidikan (SD–SMP)",
+                "title": "Pendidikan (SD–SMP–SMA)",
                 "value": f"{int(total_peserta_didik):,}".replace(",", "."),
                 "change": f"{persen_rusak_sd_smp:.1f}%".replace(".", ","),
                 "changeType": "negative" if persen_rusak_sd_smp > 50 else "neutral",
-                "changeLabel": f"Ruang kelas SD–SMP rusak ({int(total_sekolah)} sekolah)",
+                "changeLabel": f"Ruang kelas SD–SMP–SMA rusak ({int(total_sekolah)} sekolah)",
             },
             {
                 "id": "tenaga-kerja",
@@ -376,13 +416,21 @@ def dashboard_summary(request):
         "persen_bekerja": round(persen_bekerja, 2),
         "persen_belum_bekerja": round(persen_belum_bekerja, 2),
         "jumlah_kecamatan": len(data),
-    })
+    }
+    if data:
+        cache.set(cache_key, payload, REGIONAL_DATA_CACHE_TTL)
+    return JsonResponse(payload)
 
 
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def dashboard_trend(request):
     parsed_year = _parse_year_param(request.GET.get("tahun"))
+    cache_key = f"dashboard:trend:v5:v{_dashboard_cache_version()}:{parsed_year or 'latest'}"
+    cached_trend = cache.get(cache_key)
+    if cached_trend is not None:
+        return JsonResponse(cached_trend)
+
     years_list = [2023, 2024, 2025, 2026]
     data_latest = get_regional_data(tahun=parsed_year)
 
@@ -425,7 +473,7 @@ def dashboard_trend(request):
     latest_sd = yearly_sd[-1] if yearly_sd else 0
     latest_kerja = yearly_kerja[-1] if yearly_kerja else 0
 
-    return JsonResponse({
+    payload = {
         "years": [str(y) for y in years_list],
         "series": [
             {
@@ -434,7 +482,7 @@ def dashboard_trend(request):
                 "color": "#2160A6",
             },
             {
-                "name": "Kerusakan SD–SMP (%)",
+                "name": "Kerusakan SD–SMP–SMA (%)",
                 "data": yearly_sd,
                 "color": "#F59E0B",
             },
@@ -453,7 +501,7 @@ def dashboard_trend(request):
                 "label": f"2026: {latest_bansos:.1f}% dari penduduk".replace(".", ","),
             },
             {
-                "name": "Kerusakan SD–SMP (%)",
+                "name": "Kerusakan SD–SMP–SMA (%)",
                 "color": "#F59E0B",
                 "colorLabel": "Garis Kuning",
                 "direction": "up" if len(yearly_sd) >= 2 and yearly_sd[-1] >= yearly_sd[0] else "down",
@@ -471,18 +519,32 @@ def dashboard_trend(request):
         "total_2024": total_2024,
         "pop_pct": round(pop_pct, 2),
         "total_imunisasi": int(total_imun),
-    })
+    }
+    cache.set(cache_key, payload, DASHBOARD_WIDGET_CACHE_TTL)
+    return JsonResponse(payload)
 
 
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def dashboard_correlation(request):
+    cache_ver = _dashboard_cache_version()
+    cache_key = f"dashboard:correlation:v5:v{cache_ver}"
+    cached_corr = cache.get(cache_key)
+    if cached_corr is not None:
+        return JsonResponse(cached_corr)
+
     try:
         from prediction.situah_compat import build_situah_analysis_overview_payload, fetch_situah_indikator
 
-        df_ind = fetch_situah_indikator(tahun=2025)
-        if df_ind is not None and len(df_ind) == 36:
-            overview = build_situah_analysis_overview_payload(tahun=2025, df_ind=df_ind)
+        overview_cache_key = f"analysis:overview:v6:v{cache_ver}:2025:BOBOT_SETARA"
+        overview = cache.get(overview_cache_key)
+        if overview is None:
+            df_ind = fetch_situah_indikator(tahun=2025)
+            if df_ind is not None and len(df_ind) == 36:
+                overview = build_situah_analysis_overview_payload(tahun=2025, df_ind=df_ind)
+                cache.set(overview_cache_key, overview, 60)
+
+        if overview:
             q1 = next((q for q in overview.get("dua_belas_pertanyaan", []) if q.get("id") == "P1"), None)
             if q1 and q1.get("tabel"):
                 top_rows = q1["tabel"][:5]
@@ -495,7 +557,7 @@ def dashboard_correlation(request):
                     for r in top_rows
                 ]
                 highest = matrix[0]
-                return JsonResponse({
+                payload = {
                     "matrix": matrix,
                     "highest": {
                         **highest,
@@ -504,13 +566,15 @@ def dashboard_correlation(request):
                             "Korelasi tidak membuktikan hubungan sebab-akibat."
                         ),
                     },
-                })
+                }
+                cache.set(cache_key, payload, DASHBOARD_WIDGET_CACHE_TTL)
+                return JsonResponse(payload)
     except Exception:
         pass
 
     data = get_regional_data()
     variables = {
-        "Pendidikan (Rusak SD–SMP)": [row["persen_rusak_sd_smp"] for row in data],
+        "Pendidikan (Rusak SD–SMP–SMA)": [row["persen_rusak_sd_smp"] for row in data],
         "Tenaga Kerja (Belum Bekerja)": [row["persen_belum_bekerja"] for row in data],
         "Kesehatan (Faskes)": [row["jumlah_fasilitas_kesehatan"] for row in data],
         "Jumlah Penduduk": [row["penduduk"] for row in data],
@@ -546,6 +610,11 @@ def dashboard_correlation(request):
 @permission_classes([IsAuthenticated])
 def dashboard_top_insight(request):
     parsed_year = _parse_year_param(request.GET.get("tahun")) or 2026
+    cache_key = f"dashboard:top_insight:v5:v{_dashboard_cache_version()}:{parsed_year}"
+    cached_insight = cache.get(cache_key)
+    if cached_insight is not None:
+        return JsonResponse(cached_insight)
+
     try:
         from prediction.ml_service import run_situah_analysis
 
@@ -556,7 +625,7 @@ def dashboard_top_insight(request):
             c01_n = sum(1 for r in analisis if r.get("kode_cluster") == "C01")
             c02_n = sum(1 for r in analisis if r.get("kode_cluster") == "C02")
             total_rek = len(res.get("rekomendasi", []))
-            return JsonResponse({
+            payload = {
                 "title": f"Top Insight {parsed_year} • Prioritas #1 TOPSIS: {top1['nama_wilayah']}",
                 "text": (
                     f"{top1['nama_wilayah']} menempati peringkat #1 prioritas kebutuhan multisektor "
@@ -564,7 +633,9 @@ def dashboard_top_insight(request):
                     f"{top1['jumlah_rekomendasi']} usulan program). Model SITUAH v1.1.0 mengelompokkan 36 kelurahan ke "
                     f"C01 ({c01_n} kelurahan) dan C02 ({c02_n} kelurahan) dengan total {total_rek} usulan program lintas sektor."
                 ),
-            })
+            }
+            cache.set(cache_key, payload, REGIONAL_DATA_CACHE_TTL)
+            return JsonResponse(payload)
     except Exception:
         pass
 
@@ -580,7 +651,7 @@ def dashboard_top_insight(request):
         "title": f"Top Insight • Rasio BANSOS Tertinggi: {top_wilayah['nama']}",
         "text": (
             f"Kecamatan {top_wilayah['nama']} memiliki rasio pencatatan BANSOS tertinggi ({top_wilayah['rasio_penerima_bansos']:.1f}%), "
-            f"proporsi belum/tidak bekerja {top_wilayah['persen_belum_bekerja']:.1f}%, dan kerusakan SD–SMP {top_wilayah['persen_rusak_sd_smp']:.1f}%."
+            f"proporsi belum/tidak bekerja {top_wilayah['persen_belum_bekerja']:.1f}%, dan kerusakan SD–SMP–SMA {top_wilayah['persen_rusak_sd_smp']:.1f}%."
         ),
     })
 
@@ -588,6 +659,10 @@ def dashboard_top_insight(request):
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def dashboard_recommendations(request):
+    cached_recs = cache.get("dashboard:recommendations_top3")
+    if cached_recs is not None:
+        return JsonResponse(cached_recs, safe=False)
+
     try:
         from dashboard.models import Recommendation
 
@@ -596,17 +671,16 @@ def dashboard_recommendations(request):
             .order_by("prioritas", "id")[:3]
         )
         if top_recs:
-            return JsonResponse(
-                [
-                    {
-                        "number": idx + 1,
-                        "title": rec.judul,
-                        "description": f"{rec.lokasi} • {rec.sektor} • OPD: {rec.opd}",
-                    }
-                    for idx, rec in enumerate(top_recs)
-                ],
-                safe=False,
-            )
+            payload = [
+                {
+                    "number": idx + 1,
+                    "title": rec.judul,
+                    "description": f"{rec.lokasi} • {rec.sektor} • OPD: {rec.opd}",
+                }
+                for idx, rec in enumerate(top_recs)
+            ]
+            cache.set("dashboard:recommendations_top3", payload, REGIONAL_DATA_CACHE_TTL)
+            return JsonResponse(payload, safe=False)
     except Exception:
         pass
 
@@ -629,9 +703,9 @@ def dashboard_recommendations(request):
         },
         {
             "number": 2,
-            "title": "Perkuat rehabilitasi sarana SD–SMP",
+            "title": "Perkuat rehabilitasi sarana SD–SMP–SMA",
             "description": (
-                f"Verifikasi kondisi ruang kelas SD–SMP di {top_sd['nama']} "
+                f"Verifikasi kondisi ruang kelas SD–SMP–SMA di {top_sd['nama']} "
                 f"(tingkat kerusakan {top_sd['persen_rusak_sd_smp']:.1f}%) bersama Dinas Pendidikan."
             ),
         },
@@ -660,7 +734,7 @@ def dashboard_map(request):
         "indikator": "rasio_penerima_bansos",
         "keterangan": (
             "Peta sebaran rasio penerima BANSOS (PBI-JK, PKH, Sembako) terhadap jumlah penduduk "
-            "beserta proporsi tenaga kerja (belum/tidak bekerja), kerusakan SD–SMP, dan disabilitas per kecamatan."
+            "beserta proporsi tenaga kerja (belum/tidak bekerja), kerusakan SD–SMP–SMA, dan disabilitas per kecamatan."
         ),
     })
 

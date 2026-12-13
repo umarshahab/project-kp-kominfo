@@ -49,10 +49,10 @@ export function DataTableFilter({
               type="button"
               onClick={onDeleteDataset}
               className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-2xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 hover:bg-rose-100 transition-colors cursor-pointer"
-              title="Hapus data pada dataset terpilih"
+              title={hasYear && selectedYear ? `Hapus data tahun ${selectedYear} pada dataset terpilih` : 'Hapus data pada dataset terpilih'}
             >
               <Trash2 className="w-3 h-3" />
-              <span>Hapus Data</span>
+              <span>{hasYear && selectedYear ? `Hapus Data (${selectedYear})` : 'Hapus Data'}</span>
             </button>
           )}
 
@@ -146,11 +146,14 @@ export function DataTableFilter({
             {datasetOptions.length === 0 ? (
               <option value="">Tidak ada dataset tersedia</option>
             ) : (
-              datasetOptions.map((dataset) => (
-                <option key={dataset.key} value={dataset.key}>
-                  {dataset.label}
-                </option>
-              ))
+              <>
+                <option value="">Pilih Dataset</option>
+                {datasetOptions.map((dataset) => (
+                  <option key={dataset.key} value={dataset.key}>
+                    {dataset.label}
+                  </option>
+                ))}
+              </>
             )}
           </select>
         </div>

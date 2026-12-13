@@ -64,6 +64,7 @@ MIDDLEWARE = [
     "corsheaders.middleware.CorsMiddleware",
     "django.middleware.gzip.GZipMiddleware",
     "django.middleware.security.SecurityMiddleware",
+    "config.middleware.DatabaseConnectionMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -102,7 +103,11 @@ WSGI_APPLICATION = 'config.wsgi.application'
 DB_PORT = os.getenv("DB_PORT", "5432")
 DB_OPTIONS = {
     "sslmode": "require",
-    "connect_timeout": 5,
+    "connect_timeout": 10,
+    "keepalives": 1,
+    "keepalives_idle": 30,
+    "keepalives_interval": 10,
+    "keepalives_count": 5,
 }
 if str(DB_PORT) == "6543":
     DB_OPTIONS["prepare_threshold"] = None
@@ -116,7 +121,7 @@ DATABASES = {
         "HOST": os.getenv("DB_HOST"),
         "PORT": DB_PORT,
         "OPTIONS": DB_OPTIONS,
-        "CONN_MAX_AGE": int(os.getenv("DB_CONN_MAX_AGE", "0")),
+        "CONN_MAX_AGE": int(os.getenv("DB_CONN_MAX_AGE", "60")),
         "CONN_HEALTH_CHECKS": True,
         "DISABLE_SERVER_SIDE_CURSORS": str(DB_PORT) == "6543",
     }

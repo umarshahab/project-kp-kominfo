@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Plus, Search, Edit2, Trash2, Mail, Building2, Briefcase, RefreshCw, X, Users } from 'lucide-react'
+import { Plus, Search, Edit2, Trash2, Mail, Building2, Briefcase, RefreshCw, X, Users, ShieldAlert, ShieldCheck, Clock } from 'lucide-react'
 import { usersApi } from '@/api'
 import { useUIStore } from '@/store/useUIStore'
 import { Card } from '@/components/ui/Card'
@@ -43,23 +43,35 @@ export function UsersPage() {
         (u.instansi && u.instansi.toLowerCase().includes(searchQuery.toLowerCase()))
 
       const matchRole =
-        selectedRole === 'Semua' || u.role.toLowerCase() === selectedRole.toLowerCase()
+        selectedRole === 'Semua'
+          ? true
+          : selectedRole === 'Dibekukan'
+            ? Boolean(u.is_locked || u.in_cooldown || (u.failed_login_attempts || 0) > 0)
+            : u.role?.toLowerCase() === selectedRole.toLowerCase()
 
       return matchSearch && matchRole
     })
   }, [users, searchQuery, selectedRole])
 
-  // Role counts
+  // Role & security status counts
   const roleCounts = useMemo(() => {
-    const counts = { Semua: users.length, Admin: 0, Operator: 0, Viewer: 0 }
+    const counts = { Semua: users.length, Admin: 0, Operator: 0, Viewer: 0, Dibekukan: 0 }
     users.forEach((u) => {
       const r = u.role?.toLowerCase()
       if (r === 'admin') counts.Admin++
       else if (r === 'operator') counts.Operator++
       else if (r === 'viewer') counts.Viewer++
+      if (u.is_locked || u.in_cooldown || (u.failed_login_attempts || 0) > 0) {
+        counts.Dibekukan++
+      }
     })
     return counts
   }, [users])
+
+  const lockedOnlyCount = useMemo(
+    () => users.filter((u) => u.is_locked).length,
+    [users]
+  )
 
   // Mutations
   const createMutation = useMutation({
@@ -120,6 +132,25 @@ export function UsersPage() {
         type: 'danger',
         title: 'Gagal Menghapus',
         message: 'Tidak dapat menghapus akun pengguna saat ini.',
+      })
+    },
+  })
+
+  const unlockMutation = useMutation({
+    mutationFn: (id) => usersApi.unlock(id),
+    onSuccess: (recovered) => {
+      queryClient.invalidateQueries({ queryKey: ['users'] })
+      addToast({
+        type: 'success',
+        title: 'Akun Dipulihkan',
+        message: `Akses login untuk "${recovered.name || recovered.email}" telah dipulihkan.`,
+      })
+    },
+    onError: (err) => {
+      addToast({
+        type: 'danger',
+        title: 'Gagal Memulihkan Akun',
+        message: err?.response?.data?.detail || 'Tidak dapat memulihkan akun pengguna saat ini.',
       })
     },
   })
@@ -202,6 +233,26 @@ export function UsersPage() {
         </div>
       </div>
 
+      {lockedOnlyCount > 0 && (
+        <div className="p-3.5 rounded-card bg-rose-50 border border-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
+          <div className="flex items-center gap-2 text-rose-800">
+            <ShieldAlert className="w-4 h-4 text-rose-600 shrink-0" />
+            <span>
+              <strong>{lockedOnlyCount} akun</strong> sedang dibekukan selama 24 jam karena mencapai batas 5 kali salah password.
+            </span>
+          </div>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() => setSelectedRole('Dibekukan')}
+            className="bg-white border-rose-200 text-rose-700 hover:bg-rose-100 self-start sm:self-auto"
+          >
+            Lihat Akun Dibekukan
+          </Button>
+        </div>
+      )}
+
       {/* 2. Search & Role Filter Tabs */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3.5 rounded-card border border-surface-border shadow-xs">
         {/* Search Input */}
@@ -227,7 +278,7 @@ export function UsersPage() {
 
         {/* Role Filter Tabs */}
         <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg self-start sm:self-auto overflow-x-auto">
-          {['Semua', 'Admin', 'Operator', 'Viewer'].map((role) => (
+          {['Semua', 'Admin', 'Operator', 'Viewer', 'Dibekukan'].map((role) => (
             <button
               key={role}
               type="button"
@@ -325,10 +376,21 @@ export function UsersPage() {
                       </div>
                     </div>
 
-                    <div className="mt-1">
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5">
                       <Badge variant={getRoleBadgeVariant(usr.role)} size="sm">
                         {usr.role?.toUpperCase()}
                       </Badge>
+                      {usr.is_locked ? (
+                        <Badge variant="danger" size="sm">
+                          <ShieldAlert className="w-3 h-3 mr-1 inline" />
+                          Dibekukan 24 Jam
+                        </Badge>
+                      ) : usr.in_cooldown || (usr.failed_login_attempts || 0) > 0 ? (
+                        <Badge variant="warning" size="sm">
+                          <Clock className="w-3 h-3 mr-1 inline" />
+                          Gagal {usr.failed_login_attempts || 0}/{usr.max_login_attempts || 5}
+                        </Badge>
+                      ) : null}
                     </div>
                   </div>
                 </div>
@@ -349,6 +411,25 @@ export function UsersPage() {
                   </div>
                 </div>
               </div>
+
+              {(usr.is_locked || usr.in_cooldown || (usr.failed_login_attempts || 0) > 0) && (
+                <div className="mt-4 pt-3 border-t border-rose-100 flex items-center justify-between gap-2">
+                  <span className="text-[11px] text-rose-700 font-medium">
+                    {usr.is_locked ? 'Akun terkunci karena 5x gagal login' : 'Sedang dalam jeda percobaan login'}
+                  </span>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="xs"
+                    leftIcon={ShieldCheck}
+                    loading={unlockMutation.isPending && unlockMutation.variables === usr.id}
+                    onClick={() => unlockMutation.mutate(usr.id)}
+                    className="shrink-0 bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
+                  >
+                    Pulihkan Akun
+                  </Button>
+                </div>
+              )}
             </Card>
           ))}
         </div>

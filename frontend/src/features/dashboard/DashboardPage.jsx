@@ -155,13 +155,16 @@ export function DashboardPage() {
           <div className="max-w-2xl">
             <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/15 text-white text-xs font-medium mb-3 backdrop-blur-xs">
               <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-              <span>Executive Analytics Portal</span>
+              <span>
+                Executive Analytics Portal
+                {summaryQuery.data?.tahun ? ` • Periode ${summaryQuery.data.tahun}` : ''}
+              </span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white mb-2">
               Selamat Datang, {user?.name || 'Admin'}!
             </h1>
             <p className="text-sm text-blue-100/90 leading-relaxed">
-              Dashboard terpadu SI TUAH menyajikan ringkasan indikator BANSOS, Pendidikan SD–SMP,
+              Dashboard terpadu SI TUAH menyajikan ringkasan indikator BANSOS, Pendidikan SD–SMP–SMA,
               Tenaga Kerja, dan Kesehatan di seluruh wilayah Kota Dumai untuk periode tahun berjalan.
             </p>
           </div>

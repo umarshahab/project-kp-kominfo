@@ -15,6 +15,17 @@ const queryClient = new QueryClient({
   },
 })
 
+function renderRoot() {
+  useAuthStore.getState().initialize()
+  ReactDOM.createRoot(document.getElementById('root')).render(
+    <React.StrictMode>
+      <QueryClientProvider client={queryClient}>
+        <AppRoutes />
+      </QueryClientProvider>
+    </React.StrictMode>
+  )
+}
+
 async function prepareApp() {
   if (import.meta.env.VITE_USE_MOCK === 'true') {
     const { worker } = await import('./mocks/browser')
@@ -32,16 +43,11 @@ async function prepareApp() {
     })
   }
 
-  // Jalankan validasi session secara paralel agar render awal UI tidak tertahan network round-trip.
-  useAuthStore.getState().initialize()
+  renderRoot()
 }
 
-prepareApp().then(() => {
-  ReactDOM.createRoot(document.getElementById('root')).render(
-    <React.StrictMode>
-      <QueryClientProvider client={queryClient}>
-        <AppRoutes />
-      </QueryClientProvider>
-    </React.StrictMode>
-  )
-})
+if (import.meta.env.VITE_USE_MOCK === 'true') {
+  prepareApp()
+} else {
+  renderRoot()
+}

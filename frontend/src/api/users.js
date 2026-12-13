@@ -17,4 +17,8 @@ export const usersApi = {
     const res = await apiClient.delete(`/users/${id}/`)
     return res.data
   },
+  unlock: async (id) => {
+    const res = await apiClient.post(`/users/${id}/unlock/`)
+    return res.data
+  },
 }

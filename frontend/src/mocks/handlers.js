@@ -262,7 +262,7 @@ export const handlers = [
       years: ['2022', '2023', '2024', '2025'],
       series: [
         { name: 'Rasio Bansos (%)', data: [28.4, 24.1, 21.8, 19.5], color: '#2160A6' },
-        { name: 'Kerusakan SD–SMP (%)', data: [35.2, 32.0, 29.4, 26.8], color: '#F59E0B' },
+        { name: 'Kerusakan SD–SMP–SMA (%)', data: [35.2, 32.0, 29.4, 26.8], color: '#F59E0B' },
         { name: 'Belum/Tidak Bekerja (%)', data: [42.1, 41.3, 40.2, 38.9], color: '#10B981' },
       ],
       summary: [
@@ -274,7 +274,7 @@ export const handlers = [
           label: 'Rata-rata 23,5% dari penduduk',
         },
         {
-          name: 'Kerusakan SD–SMP (%)',
+          name: 'Kerusakan SD–SMP–SMA (%)',
           color: '#F59E0B',
           colorLabel: 'Garis Kuning',
           direction: 'down',
@@ -690,16 +690,32 @@ export const handlers = [
   }),
 
   // --- ACTIVITY LOGS ---
-  http.get('/api/activity-logs', () => {
+  http.get('/api/activity-logs', ({ request }) => {
+    const url = new URL(request.url)
+    const dateGroup = url.searchParams.get('dateGroup')
+    const filtered =
+      dateGroup && dateGroup !== 'Semua Waktu'
+        ? currentLogs.filter((item) => item.dateGroup === dateGroup)
+        : currentLogs
     return HttpResponse.json({
-      count: currentLogs.length,
-      results: currentLogs,
+      count: filtered.length,
+      today: new Date().toISOString().slice(0, 10),
+      today_count: currentLogs.filter((item) => item.dateGroup === 'HARI INI').length,
+      results: filtered,
     })
   }),
-  http.get('/api/activity-logs/', () => {
+  http.get('/api/activity-logs/', ({ request }) => {
+    const url = new URL(request.url)
+    const dateGroup = url.searchParams.get('dateGroup')
+    const filtered =
+      dateGroup && dateGroup !== 'Semua Waktu'
+        ? currentLogs.filter((item) => item.dateGroup === dateGroup)
+        : currentLogs
     return HttpResponse.json({
-      count: currentLogs.length,
-      results: currentLogs,
+      count: filtered.length,
+      today: new Date().toISOString().slice(0, 10),
+      today_count: currentLogs.filter((item) => item.dateGroup === 'HARI INI').length,
+      results: filtered,
     })
   }),
 
@@ -759,6 +775,26 @@ export const handlers = [
     await delay(200)
     currentUsers = currentUsers.filter((u) => String(u.id) !== String(params.id))
     return HttpResponse.json({ detail: 'Pengguna berhasil dihapus' })
+  }),
+
+  http.post('/api/users/:id/unlock/', async ({ params }) => {
+    await delay(150)
+    const idx = currentUsers.findIndex((u) => String(u.id) === String(params.id))
+    if (idx === -1) {
+      return HttpResponse.json({ detail: 'Pengguna tidak ditemukan' }, { status: 404 })
+    }
+    currentUsers[idx] = {
+      ...currentUsers[idx],
+      is_locked: false,
+      in_cooldown: false,
+      failed_login_attempts: 0,
+      locked_until: null,
+      cooldown_until: null,
+    }
+    return HttpResponse.json({
+      detail: `Akun ${currentUsers[idx].email} berhasil dipulihkan dan dapat login kembali.`,
+      ...currentUsers[idx],
+    })
   }),
 
   // --- INSIGHTS ENDPOINTS (Tahap 7) ---

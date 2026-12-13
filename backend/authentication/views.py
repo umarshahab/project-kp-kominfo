@@ -1,5 +1,6 @@
 
 import json
+import math
 
 from django.conf import settings
 from django.core.cache import cache
@@ -11,12 +12,21 @@ from django.contrib.auth import (
 )
 from django.contrib.auth.forms import PasswordResetForm
 from django.http import JsonResponse
+from django.utils import timezone
 from django.views.decorators.csrf import (
     csrf_protect,
     ensure_csrf_cookie,
 )
 from django.views.decorators.http import require_GET, require_POST
 from dashboard.audit import record_activity
+from .lockout import (
+    COOLDOWN_STEP_MINUTES,
+    LOCKOUT_DURATION,
+    MAX_FAILED_LOGIN_ATTEMPTS,
+    clear_expired_lockout,
+    format_wait_duration,
+    reset_lockout_state,
+)
 from .models import UserProfile
 
 User = get_user_model()
@@ -116,20 +126,62 @@ def login_view(request):
             "detail": "Email dan password wajib diisi."
         }, status=400)
 
-    limit_key = _rate_limit_key("login", request, email)
-    attempts = cache.get(limit_key, 0)
-    if attempts >= 10:
-        return JsonResponse({
-            "detail": "Terlalu banyak percobaan login gagal. Coba lagi dalam 5 menit."
-        }, status=429)
-
     user = User.objects.filter(email__iexact=email).first()
 
     if user is None:
+        limit_key = _rate_limit_key("login", request, email)
+        attempts = cache.get(limit_key, 0)
+        if attempts >= 10:
+            return JsonResponse({
+                "detail": "Terlalu banyak percobaan login gagal. Coba lagi dalam 5 menit."
+            }, status=429)
         cache.set(limit_key, attempts + 1, timeout=300)
         return JsonResponse({
             "detail": "Email atau password salah."
         }, status=401)
+
+    now = timezone.now()
+    profile, _ = UserProfile.objects.get_or_create(user=user)
+    clear_expired_lockout(profile, now=now)
+
+    if profile.locked_until and profile.locked_until > now:
+        remaining_seconds = max(1, int(math.ceil((profile.locked_until - now).total_seconds())))
+        return JsonResponse({
+            "detail": (
+                f"Akun dibekukan selama 1 hari karena {MAX_FAILED_LOGIN_ATTEMPTS} kali salah password. "
+                f"Sisa waktu: {format_wait_duration(remaining_seconds)}. Hubungi Admin untuk pemulihan."
+            ),
+            "code": "account_locked",
+            "locked": True,
+            "cooldown": False,
+            "failed_attempts": profile.failed_login_attempts or MAX_FAILED_LOGIN_ATTEMPTS,
+            "max_attempts": MAX_FAILED_LOGIN_ATTEMPTS,
+            "remaining_attempts": 0,
+            "retry_after_seconds": remaining_seconds,
+            "locked_until": timezone.localtime(profile.locked_until).isoformat(),
+        }, status=423)
+
+    if profile.login_cooldown_until and profile.login_cooldown_until > now:
+        remaining_seconds = max(1, int(math.ceil((profile.login_cooldown_until - now).total_seconds())))
+        return JsonResponse({
+            "detail": (
+                f"Mohon tunggu {format_wait_duration(remaining_seconds)} sebelum mencoba login kembali "
+                f"(percobaan gagal {profile.failed_login_attempts}/{MAX_FAILED_LOGIN_ATTEMPTS})."
+            ),
+            "code": "login_cooldown",
+            "locked": False,
+            "cooldown": True,
+            "failed_attempts": profile.failed_login_attempts or 0,
+            "max_attempts": MAX_FAILED_LOGIN_ATTEMPTS,
+            "remaining_attempts": max(0, MAX_FAILED_LOGIN_ATTEMPTS - (profile.failed_login_attempts or 0)),
+            "retry_after_seconds": remaining_seconds,
+            "cooldown_until": timezone.localtime(profile.login_cooldown_until).isoformat(),
+        }, status=429)
+
+    if not user.is_active and user.check_password(password):
+        return JsonResponse({
+            "detail": "Akun tidak aktif. Hubungi administrator."
+        }, status=403)
 
     authenticated_user = authenticate(
         request,
@@ -138,9 +190,74 @@ def login_view(request):
     )
 
     if authenticated_user is None:
-        cache.set(limit_key, attempts + 1, timeout=300)
+        if not user.is_active:
+            return JsonResponse({
+                "detail": "Akun tidak aktif. Hubungi administrator."
+            }, status=403)
+
+        attempts = min(MAX_FAILED_LOGIN_ATTEMPTS, (profile.failed_login_attempts or 0) + 1)
+        profile.failed_login_attempts = attempts
+        profile.last_failed_login_at = now
+
+        if attempts >= MAX_FAILED_LOGIN_ATTEMPTS:
+            locked_until = now + LOCKOUT_DURATION
+            profile.locked_until = locked_until
+            profile.login_cooldown_until = None
+            profile.save(update_fields=[
+                "failed_login_attempts",
+                "login_cooldown_until",
+                "locked_until",
+                "last_failed_login_at",
+                "updated_at",
+            ])
+            record_activity(
+                user,
+                "membekukan akun otomatis setelah 5x gagal login",
+                user.email or user.username,
+                "Keamanan",
+            )
+            return JsonResponse({
+                "detail": (
+                    f"Password salah ke-{MAX_FAILED_LOGIN_ATTEMPTS} kalinya. "
+                    "Akun dibekukan selama 1 hari (24 jam). Hubungi Admin untuk memulihkan akun."
+                ),
+                "code": "account_locked",
+                "locked": True,
+                "cooldown": False,
+                "failed_attempts": MAX_FAILED_LOGIN_ATTEMPTS,
+                "max_attempts": MAX_FAILED_LOGIN_ATTEMPTS,
+                "remaining_attempts": 0,
+                "retry_after_seconds": int(LOCKOUT_DURATION.total_seconds()),
+                "locked_until": timezone.localtime(locked_until).isoformat(),
+            }, status=423)
+
+        wait_minutes = attempts * COOLDOWN_STEP_MINUTES
+        cooldown_until = now + timezone.timedelta(minutes=wait_minutes)
+        profile.login_cooldown_until = cooldown_until
+        profile.locked_until = None
+        profile.save(update_fields=[
+            "failed_login_attempts",
+            "login_cooldown_until",
+            "locked_until",
+            "last_failed_login_at",
+            "updated_at",
+        ])
+        remaining_attempts = MAX_FAILED_LOGIN_ATTEMPTS - attempts
         return JsonResponse({
-            "detail": "Email atau password salah."
+            "detail": (
+                f"Email atau password salah ({attempts}/{MAX_FAILED_LOGIN_ATTEMPTS}). "
+                f"Tunggu {wait_minutes} menit sebelum mencoba kembali "
+                f"({remaining_attempts} kesempatan tersisa sebelum dibekukan 1 hari)."
+            ),
+            "code": "invalid_credentials",
+            "locked": False,
+            "cooldown": True,
+            "failed_attempts": attempts,
+            "max_attempts": MAX_FAILED_LOGIN_ATTEMPTS,
+            "remaining_attempts": remaining_attempts,
+            "cooldown_minutes": wait_minutes,
+            "retry_after_seconds": wait_minutes * 60,
+            "cooldown_until": timezone.localtime(cooldown_until).isoformat(),
         }, status=401)
 
     if not authenticated_user.is_active:
@@ -148,7 +265,8 @@ def login_view(request):
             "detail": "Akun tidak aktif. Hubungi administrator."
         }, status=403)
 
-    cache.delete(limit_key)
+    reset_lockout_state(profile, save=True)
+    cache.delete(_rate_limit_key("login", request, email))
     login(request, authenticated_user)
 
     record_activity(

@@ -7,10 +7,16 @@ import {
   Navigate,
 } from 'react-router-dom'
 
-import { AppLayout } from '@/components/layout/AppLayout'
 import { ProtectedRoute } from './ProtectedRoute'
 import { LoginPage } from '@/features/auth/LoginPage'
-import { AccessDeniedPage } from './AccessDeniedPage'
+
+// Lazy-loaded layout & pages (halaman /login tidak memuat shell/sidebar/topbar sebelum login)
+const AppLayout = lazy(() =>
+  import('@/components/layout/AppLayout').then((m) => ({ default: m.AppLayout }))
+)
+const AccessDeniedPage = lazy(() =>
+  import('./AccessDeniedPage').then((m) => ({ default: m.AccessDeniedPage }))
+)
 
 // Lazy-loaded feature pages (route-level code splitting)
 const DashboardPage = lazy(() =>

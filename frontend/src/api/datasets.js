@@ -46,4 +46,17 @@ export const datasetsApi = {
     const res = await apiClient.post('/datasets/sync-sidatin', {}, { timeout: 120000 })
     return res.data
   },
+  getCompleteness: async (tahun) => {
+    const params = tahun ? { tahun } : {}
+    const res = await apiClient.get('/datasets/completeness', { params })
+    return res.data
+  },
+  runAnalysis: async ({ tahun, skenario_bobot = 'BOBOT_SETARA' }) => {
+    const res = await apiClient.post(
+      '/datasets/run-analysis',
+      { tahun, skenario_bobot },
+      { timeout: 120000 }
+    )
+    return res.data
+  },
 }

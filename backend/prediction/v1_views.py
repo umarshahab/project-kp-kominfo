@@ -7,7 +7,11 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
-from prediction.data_adapter import get_available_analysis_years
+from prediction.data_adapter import (
+    get_available_analysis_years,
+    get_available_data_years,
+    get_latest_analysis_year,
+)
 from prediction.ml_service import (
     get_situah_engine,
     run_situah_analysis,
@@ -38,10 +42,15 @@ def v1_health(request):
 @permission_classes([IsAuthenticated])
 def v1_metadata(request):
     engine = get_situah_engine()
+    analysis_years = get_available_analysis_years()
+    data_years = get_available_data_years()
+    latest_year = max(analysis_years) if analysis_years else get_latest_analysis_year()
     return Response({
         "nama_sistem": "SITUAH",
         "versi_deployment": "1.1.0",
-        "tahun_tersedia": get_available_analysis_years(),
+        "tahun_tersedia": analysis_years,
+        "tahun_data_tersedia": data_years,
+        "tahun_terbaru_siap": latest_year,
         "tingkat_wilayah": "KELURAHAN",
         "jumlah_kelurahan": len(engine.master),
         "fitur_input": engine.fitur,

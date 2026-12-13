@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react'
+import React, { useState, useCallback, useMemo, useEffect } from 'react'
 import { useDropzone } from 'react-dropzone'
 import { UploadCloud, FileSpreadsheet, AlertCircle, CheckCircle2, X, Download } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
@@ -13,6 +13,42 @@ export function FileDropzone({ onUpload, isUploading, categories = [], schemas =
   const [selectedYear, setSelectedYear] = useState('2026')
   const [errorMsg, setErrorMsg] = useState('')
   const [uploadPercent, setUploadPercent] = useState(0)
+
+  const availableCategories = useMemo(() => {
+    if (!schemas.length) return categories
+    const schemaCats = new Set(schemas.map((s) => (s.category || '').toLowerCase()))
+    const filtered = categories.filter((c) => schemaCats.has((c.name || '').toLowerCase()))
+    return filtered.length > 0 ? filtered : categories
+  }, [categories, schemas])
+
+  useEffect(() => {
+    if (
+      availableCategories.length > 0 &&
+      !availableCategories.some((c) => c.name === selectedCategory)
+    ) {
+      setSelectedCategory(availableCategories[0].name)
+      setSelectedDataset('')
+    }
+  }, [availableCategories, selectedCategory])
+
+  const filteredSchemas = useMemo(() => {
+    if (!schemas.length) return []
+    if (!selectedCategory) return schemas
+    return schemas.filter(
+      (s) => (s.category || '').toLowerCase() === selectedCategory.toLowerCase()
+    )
+  }, [schemas, selectedCategory])
+
+  const handleCategoryChange = (nextCategory) => {
+    setSelectedCategory(nextCategory)
+    setSelectedDataset((prev) => {
+      if (!prev) return ''
+      const stillValid = schemas.some(
+        (s) => s.key === prev && (s.category || '').toLowerCase() === nextCategory.toLowerCase()
+      )
+      return stillValid ? prev : ''
+    })
+  }
 
   const onDrop = useCallback((acceptedFiles, fileRejections) => {
     setErrorMsg('')
@@ -59,8 +95,12 @@ export function FileDropzone({ onUpload, isUploading, categories = [], schemas =
       await onUpload(formData, (percent) => setUploadPercent(percent))
       setSelectedFile(null)
       setUploadPercent(0)
-    } catch {
-      setErrorMsg('Gagal mengunggah berkas. Silakan coba kembali.')
+    } catch (err) {
+      setErrorMsg(
+        err?.response?.data?.detail ||
+          err?.response?.data?.message ||
+          'Gagal mengunggah berkas. Silakan coba kembali.'
+      )
     }
   }
 
@@ -80,7 +120,8 @@ export function FileDropzone({ onUpload, isUploading, categories = [], schemas =
 
   const handleDownloadTemplate = () => {
     const target =
-      schemas.find((s) => s.key === selectedDataset) ||
+      filteredSchemas.find((s) => s.key === selectedDataset) ||
+      filteredSchemas[0] ||
       schemas.find((s) => s.category === selectedCategory) ||
       schemas[0]
     if (!target) return
@@ -113,18 +154,18 @@ export function FileDropzone({ onUpload, isUploading, categories = [], schemas =
           <select
             id="category-select"
             value={selectedCategory}
-            onChange={(e) => setSelectedCategory(e.target.value)}
+            onChange={(e) => handleCategoryChange(e.target.value)}
             disabled={isUploading}
             className="px-2.5 py-1.5 bg-slate-50 border border-gray-200 rounded-lg text-xs font-medium text-gray-800 focus:outline-none focus:ring-2 focus:ring-primary/20"
           >
-            {categories.map((c) => (
+            {availableCategories.map((c) => (
               <option key={c.id || c.name} value={c.name}>
                 {c.name}
               </option>
             ))}
           </select>
 
-            {schemas.length > 0 && (
+            {filteredSchemas.length > 0 && (
             <select
               aria-label="Target Tabel Dataset"
               value={selectedDataset}
@@ -132,8 +173,8 @@ export function FileDropzone({ onUpload, isUploading, categories = [], schemas =
               disabled={isUploading}
               className="px-2.5 py-1.5 bg-slate-50 border border-gray-200 rounded-lg text-xs font-medium text-gray-800 focus:outline-none focus:ring-2 focus:ring-primary/20"
             >
-              <option value="">Deteksi Otomatis Skema</option>
-              {schemas.map((s) => (
+              <option value="">Deteksi Otomatis Skema ({selectedCategory})</option>
+              {filteredSchemas.map((s) => (
                 <option key={s.key} value={s.key}>
                   {s.label}
                 </option>

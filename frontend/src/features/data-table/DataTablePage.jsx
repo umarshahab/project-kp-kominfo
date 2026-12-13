@@ -37,7 +37,7 @@ export function DataTablePage() {
 
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedCategory, setSelectedCategory] = useState('Semua Kategori')
-  const [selectedDataset, setSelectedDataset] = useState('sekolah')
+  const [selectedDataset, setSelectedDataset] = useState('')
   const [selectedYear, setSelectedYear] = useState('2026')
 
   const [pageSize, setPageSize] = useState(10)
@@ -143,15 +143,7 @@ export function DataTablePage() {
 
   const handleCategoryChange = (category) => {
     setSelectedCategory(category)
-
-    const availableDatasets =
-      category === 'Semua Kategori'
-        ? allDatasets
-        : allDatasets.filter(
-            (dataset) => dataset.category === category
-          )
-
-    setSelectedDataset(availableDatasets[0]?.key || '')
+    setSelectedDataset('')
     setCurrentPage(1)
     setSelectedDistrict(null)
     setIsModalOpen(false)
@@ -164,7 +156,7 @@ export function DataTablePage() {
   const handleResetFilters = () => {
     setSearchQuery('')
     setSelectedCategory('Semua Kategori')
-    setSelectedDataset('sekolah')
+    setSelectedDataset('')
     setSelectedYear('2026')
     setPageSize(10)
     setCurrentPage(1)
@@ -316,10 +308,18 @@ export function DataTablePage() {
         row_id: deleteTarget.row.id,
       })
     } else if (deleteTarget.mode === 'dataset') {
-      deleteMutation.mutate({
-        dataset: selectedDataset,
-        scope: 'dataset',
-      })
+      if (hasYear && selectedYear) {
+        deleteMutation.mutate({
+          dataset: selectedDataset,
+          tahun: Number(selectedYear),
+        })
+      } else {
+        deleteMutation.mutate({
+          dataset: selectedDataset,
+          scope: 'dataset',
+          confirm_all_years: true,
+        })
+      }
     }
   }
 
@@ -582,12 +582,12 @@ export function DataTablePage() {
           onRowClick={handleViewDetail}
           emptyTitle={
             !selectedDataset
-              ? 'Dataset Belum Tersedia'
+              ? 'Pilih Dataset Terlebih Dahulu'
               : 'Data Tidak Ditemukan'
           }
           emptyDescription={
             !selectedDataset
-              ? 'Belum tersedia dataset untuk kategori yang dipilih.'
+              ? 'Silakan pilih Kategori Sektor dan Dataset pada filter di atas untuk menampilkan data tabel.'
               : `Tidak ada data ${selectedDatasetLabel} yang sesuai dengan pencarian.`
           }
         />
@@ -655,6 +655,8 @@ export function DataTablePage() {
                           }) pada tabel ${selectedDatasetLabel}${
                             deleteTarget.row.tahun ? ` tahun ${deleteTarget.row.tahun}` : ''
                           }.`
+                        : hasYear && selectedYear
+                        ? `Anda memilih untuk menghapus data pada dataset ${selectedDatasetLabel} khusus Tahun ${selectedYear} (Kategori ${selectedCategory}). Data tahun lainnya tetap aman dan tidak akan terhapus.`
                         : `Anda memilih untuk menghapus SELURUH data pada dataset ${selectedDatasetLabel} (Kategori ${selectedCategory}).`}
                     </p>
                   </>
@@ -684,6 +686,8 @@ export function DataTablePage() {
                   <strong>
                     {deleteTarget.mode === 'row'
                       ? `${selectedDatasetLabel} (ID #${deleteTarget.row.id})`
+                      : hasYear && selectedYear
+                      ? `${selectedDatasetLabel} Tahun ${selectedYear} (${selectedCategory})`
                       : `${selectedDatasetLabel} (${selectedCategory})`}
                   </strong>{' '}
                   bersifat permanen.

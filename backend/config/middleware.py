@@ -1,5 +1,7 @@
 import time
 
+from django.db import close_old_connections, connection
+
 from dashboard.audit import record_system_log
 
 
@@ -17,6 +19,19 @@ def _resolve_source(path: str) -> str:
     if path.startswith("/api/activity-logs/"):
         return "Audit-Service"
     return "Django-Core"
+
+
+class DatabaseConnectionMiddleware:
+    """Membersihkan koneksi database basi sebelum SessionMiddleware membaca PostgreSQL."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        close_old_connections()
+        if connection.connection is not None and not connection.is_usable():
+            connection.close()
+        return self.get_response(request)
 
 
 class SecurityHeadersMiddleware:

@@ -18,11 +18,13 @@ export default defineConfig(({ mode }) => {
     build: {
       target: 'es2020',
       cssMinify: true,
+      minify: 'esbuild',
       rollupOptions: {
         output: {
           manualChunks: {
             'react-vendor': ['react', 'react-dom', 'react-router-dom'],
             'query-vendor': ['@tanstack/react-query', 'zustand', 'axios'],
+            'form-vendor': ['react-hook-form', '@hookform/resolvers', 'zod'],
             'charts-vendor': ['chart.js', 'react-chartjs-2'],
             'map-vendor': ['leaflet', 'react-leaflet'],
             'icons-vendor': ['lucide-react'],

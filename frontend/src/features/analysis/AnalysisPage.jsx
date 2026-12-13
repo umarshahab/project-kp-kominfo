@@ -171,6 +171,8 @@ export function AnalysisPage() {
   const [selectedRuleFilter, setSelectedRuleFilter] = useState('SEMUA')
   const [selectedOpdFilter, setSelectedOpdFilter] = useState('SEMUA')
   const [selectedIndicator, setSelectedIndicator] = useState('ekonomi__pendapatan_indikator_rp')
+  const [p1CorrFilter, setP1CorrFilter] = useState('ALL')
+  const [p1MatrixMetric, setP1MatrixMetric] = useState('spearman')
   const [selectedP6Mode, setSelectedP6Mode] = useState('BY_KELURAHAN')
   const [selectedNeedCategory, setSelectedNeedCategory] = useState('SEMUA')
   const [selectedAttentionTier, setSelectedAttentionTier] = useState('SEMUA')
@@ -566,6 +568,8 @@ export function AnalysisPage() {
     setSelectedRuleFilter('SEMUA')
     setSelectedOpdFilter('SEMUA')
     setSelectedIndicator('ekonomi__pendapatan_indikator_rp')
+    setP1CorrFilter('ALL')
+    setP1MatrixMetric('spearman')
     setSelectedP6Mode('BY_KELURAHAN')
     setSelectedNeedCategory('SEMUA')
     setSelectedAttentionTier('SEMUA')
@@ -2108,6 +2112,272 @@ export function AnalysisPage() {
                       </div>
                     </div>
                   </div>
+
+                  {/* Matriks Korelasi Antar Indikator (4 Sektor) */}
+                  {activeQuestion.secondary_chart?.indicator_matrix?.indicators?.length > 0 && (() => {
+                    const matData = activeQuestion.secondary_chart.indicator_matrix
+                    const allInds = matData.indicators || []
+                    const rawMatrix = (p1MatrixMetric === 'pearson' ? matData.pearson : matData.spearman) || []
+                    const strongThreshold = Number(matData.strong_threshold ?? 0.2)
+
+                    const shortNames = {
+                      pendidikan__rasio_putus_tercatat_pct: 'Putus Sekolah',
+                      pendidikan__rasio_anak_tidak_sekolah_pct: 'Anak Tdk Sekolah',
+                      kesehatan__cakupan_balita_terlayani_pct: 'Layanan Balita',
+                      kesehatan__cakupan_anc6_pct: 'Cakupan ANC6',
+                      kesehatan__cakupan_jkn_aktif_pct: 'JKN Aktif',
+                      kesehatan__cakupan_imunisasi_dasar_lengkap_pct: 'Imunisasi Dasar',
+                      ekonomi__pendapatan_indikator_rp: 'Pendapatan/Kapita',
+                      ekonomi__rasio_pengeluaran_pendapatan_pct: 'Pengeluaran/Pdp',
+                      sosial__total_terlantar_per_1000_penduduk: 'Pddk Terlantar',
+                      sosial__cakupan_layanan_terlantar_pct: 'Layanan Terlantar',
+                      sosial__disabilitas_tercatat_per_1000_penduduk: 'Disabilitas',
+                      sosial__pekerja_sosial_per_10000_penduduk: 'Pekerja Sosial',
+                      rasio_kemiskinan_aktual_pct: 'Kemiskinan Simulasi',
+                    }
+                    const sectorBadgeClass = {
+                      Pendidikan: 'bg-blue-50 text-blue-700 border-blue-200',
+                      Kesehatan: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                      Ekonomi: 'bg-amber-50 text-amber-700 border-amber-200',
+                      Sosial: 'bg-purple-50 text-purple-700 border-purple-200',
+                      Target: 'bg-rose-50 text-rose-700 border-rose-200',
+                    }
+
+                    const strongIndexSet = new Set()
+                    const strongPairs = []
+                    for (let i = 0; i < allInds.length; i += 1) {
+                      for (let j = i + 1; j < allInds.length; j += 1) {
+                        const val = Number(rawMatrix[i]?.[j] ?? 0)
+                        if (Math.abs(val) >= strongThreshold) {
+                          strongIndexSet.add(i)
+                          strongIndexSet.add(j)
+                          strongPairs.push({
+                            a: allInds[i],
+                            b: allInds[j],
+                            val,
+                          })
+                        }
+                      }
+                    }
+                    strongPairs.sort((x, y) => Math.abs(y.val) - Math.abs(x.val))
+
+                    const visibleIndices =
+                      p1CorrFilter === 'STRONG'
+                        ? allInds.map((_, i) => i).filter((i) => strongIndexSet.has(i))
+                        : allInds.map((_, i) => i)
+
+                    const getCellStyle = (val, isDiag) => {
+                      if (isDiag) return { backgroundColor: '#7f1d1d', color: '#ffffff' }
+                      const absV = Math.abs(val)
+                      if (p1CorrFilter === 'STRONG' && absV < strongThreshold) {
+                        return { backgroundColor: '#ffffff', color: '#cbd5e1' }
+                      }
+                      const alpha = Math.min(0.88, Math.max(0.08, absV * 1.45))
+                      if (val > 0) {
+                        return {
+                          backgroundColor: `rgba(185, 28, 28, ${alpha})`,
+                          color: alpha >= 0.45 ? '#ffffff' : '#7f1d1d',
+                        }
+                      }
+                      if (val < 0) {
+                        return {
+                          backgroundColor: `rgba(29, 78, 216, ${alpha})`,
+                          color: alpha >= 0.45 ? '#ffffff' : '#1e3a8a',
+                        }
+                      }
+                      return { backgroundColor: '#f8fafc', color: '#64748b' }
+                    }
+
+                    return (
+                      <div className="rounded-xl border border-gray-200 bg-white p-4 space-y-3">
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          <div>
+                            <p className="text-xs font-bold text-gray-900">
+                              Matriks Korelasi Antar Indikator (4 Sektor · N={matData.n_observasi} Observasi)
+                            </p>
+                            <p className="text-[11px] text-gray-500 mt-0.5">
+                              Hubungan silang antar indikator Pendidikan, Kesehatan, Ekonomi, dan Sosial ({p1MatrixMetric === 'pearson' ? 'Pearson r' : 'Spearman ρ'}).
+                              {p1CorrFilter === 'STRONG' && (
+                                <span className="ml-1 font-semibold text-blue-700">
+                                  Filter aktif: indikator dengan korelasi terkuat (|r| ≥ {strongThreshold.toFixed(2).replace('.', ',')}).
+                                </span>
+                              )}
+                            </p>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-2">
+                            {/* Filter Semua vs Korelasi Kuat Saja */}
+                            <div className="inline-flex rounded-lg border border-gray-200 bg-slate-50 p-0.5" role="group" aria-label="Filter matriks korelasi">
+                              <button
+                                type="button"
+                                onClick={() => setP1CorrFilter('ALL')}
+                                className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition ${
+                                  p1CorrFilter === 'ALL'
+                                    ? 'bg-blue-600 text-white shadow-2xs'
+                                    : 'text-gray-600 hover:text-gray-900'
+                                }`}
+                              >
+                                Semua Korelasi ({allInds.length})
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setP1CorrFilter('STRONG')}
+                                className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition ${
+                                  p1CorrFilter === 'STRONG'
+                                    ? 'bg-blue-600 text-white shadow-2xs'
+                                    : 'text-gray-600 hover:text-gray-900'
+                                }`}
+                              >
+                                Korelasi Kuat Saja ({strongIndexSet.size})
+                              </button>
+                            </div>
+
+                            {/* Metric switcher */}
+                            <div className="inline-flex rounded-lg border border-gray-200 bg-slate-50 p-0.5" role="group" aria-label="Metode korelasi matriks">
+                              <button
+                                type="button"
+                                onClick={() => setP1MatrixMetric('spearman')}
+                                className={`px-2 py-1 rounded-md text-[11px] font-semibold transition ${
+                                  p1MatrixMetric === 'spearman'
+                                    ? 'bg-gray-900 text-white'
+                                    : 'text-gray-600 hover:text-gray-900'
+                                }`}
+                              >
+                                Spearman ρ
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setP1MatrixMetric('pearson')}
+                                className={`px-2 py-1 rounded-md text-[11px] font-semibold transition ${
+                                  p1MatrixMetric === 'pearson'
+                                    ? 'bg-gray-900 text-white'
+                                    : 'text-gray-600 hover:text-gray-900'
+                                }`}
+                              >
+                                Pearson r
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+
+                        {visibleIndices.length === 0 ? (
+                          <div className="rounded-lg border border-dashed border-gray-200 p-6 text-center text-xs text-gray-500">
+                            Tidak ada pasangan indikator yang memenuhi ambang korelasi kuat (|r| ≥ {strongThreshold.toFixed(2).replace('.', ',')}).
+                          </div>
+                        ) : (
+                          <div className="overflow-x-auto rounded-lg border border-gray-200">
+                            <table className="w-full text-[11px] border-collapse">
+                              <thead className="bg-slate-50 text-gray-700">
+                                <tr>
+                                  <th className="sticky left-0 z-10 bg-slate-50 px-2.5 py-2 text-left font-semibold border-b border-r border-gray-200 min-w-[175px]">
+                                    Indikator (4 Sektor)
+                                  </th>
+                                  {visibleIndices.map((j) => {
+                                    const colInd = allInds[j]
+                                    return (
+                                      <th
+                                        key={colInd.fitur}
+                                        title={`${colInd.indikator} (${colInd.sektor})`}
+                                        className="px-1.5 py-2 text-center font-semibold border-b border-gray-200 min-w-[74px]"
+                                      >
+                                        <span className={`inline-block px-1.5 py-0.5 rounded border text-[9px] mb-1 ${sectorBadgeClass[colInd.sektor] || 'bg-gray-50 text-gray-600 border-gray-200'}`}>
+                                          {colInd.sektor}
+                                        </span>
+                                        <div className="text-[10px] leading-tight text-gray-800">
+                                          {shortNames[colInd.fitur] || colInd.indikator}
+                                        </div>
+                                      </th>
+                                    )
+                                  })}
+                                </tr>
+                              </thead>
+                              <tbody className="divide-y divide-gray-100">
+                                {visibleIndices.map((i) => {
+                                  const rowInd = allInds[i]
+                                  return (
+                                    <tr key={rowInd.fitur} className="hover:bg-slate-50/50">
+                                      <td
+                                        onClick={() => {
+                                          if (rowInd.fitur !== 'rasio_kemiskinan_aktual_pct') {
+                                            setSelectedIndicator(rowInd.fitur)
+                                          }
+                                        }}
+                                        className={`sticky left-0 z-10 bg-white px-2.5 py-1.5 border-r border-gray-200 ${
+                                          rowInd.fitur !== 'rasio_kemiskinan_aktual_pct'
+                                            ? 'cursor-pointer hover:bg-blue-50/50'
+                                            : ''
+                                        }`}
+                                        title={
+                                          rowInd.fitur !== 'rasio_kemiskinan_aktual_pct'
+                                            ? `Klik untuk lihat scatter plot ${rowInd.indikator}`
+                                            : rowInd.indikator
+                                        }
+                                      >
+                                        <div className="flex items-center justify-between gap-1.5">
+                                          <span className="font-medium text-gray-800 truncate max-w-[120px]">
+                                            {shortNames[rowInd.fitur] || rowInd.indikator}
+                                          </span>
+                                          <span className={`px-1 py-0.2 rounded border text-[9px] font-semibold shrink-0 ${sectorBadgeClass[rowInd.sektor] || 'bg-gray-50 text-gray-600 border-gray-200'}`}>
+                                            {rowInd.sektor.slice(0, 4)}
+                                          </span>
+                                        </div>
+                                      </td>
+                                      {visibleIndices.map((j) => {
+                                        const val = Number(rawMatrix[i]?.[j] ?? 0)
+                                        const isDiag = i === j
+                                        const hideWeak = p1CorrFilter === 'STRONG' && !isDiag && Math.abs(val) < strongThreshold
+                                        const style = getCellStyle(val, isDiag)
+                                        return (
+                                          <td
+                                            key={`${rowInd.fitur}-${allInds[j].fitur}`}
+                                            style={style}
+                                            title={`${rowInd.indikator} ↔ ${allInds[j].indikator}: ${val.toFixed(4)}`}
+                                            className={`px-1.5 py-2 text-center font-mono text-[10px] border-l border-white/60 ${
+                                              !isDiag && Math.abs(val) >= strongThreshold ? 'font-bold' : ''
+                                            }`}
+                                          >
+                                            {isDiag ? '1.00' : hideWeak ? '·' : val.toFixed(2)}
+                                          </td>
+                                        )
+                                      })}
+                                    </tr>
+                                  )
+                                })}
+                              </tbody>
+                            </table>
+                          </div>
+                        )}
+
+                        {strongPairs.length > 0 && (
+                          <div className="rounded-lg bg-slate-50 border border-gray-100 p-2.5 space-y-1.5">
+                            <p className="text-[11px] font-semibold text-gray-700">
+                              Pasangan Indikator dengan Korelasi Terkuat (|r| ≥ {strongThreshold.toFixed(2).replace('.', ',')}):
+                            </p>
+                            <div className="flex flex-wrap gap-1.5">
+                              {strongPairs.slice(0, 6).map((pair) => (
+                                <span
+                                  key={`${pair.a.fitur}-${pair.b.fitur}`}
+                                  className="inline-flex items-center gap-1 rounded-md border border-gray-200 bg-white px-2 py-0.5 text-[11px] text-gray-700"
+                                >
+                                  <span>{shortNames[pair.a.fitur] || pair.a.indikator}</span>
+                                  <span className="text-gray-400">↔</span>
+                                  <span>{shortNames[pair.b.fitur] || pair.b.indikator}</span>
+                                  <strong className={pair.val >= 0 ? 'text-rose-700 font-mono' : 'text-blue-700 font-mono'}>
+                                    {pair.val >= 0 ? `+${pair.val.toFixed(4)}` : pair.val.toFixed(4)}
+                                  </strong>
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-gray-500">
+                          <span>Merah = korelasi positif · Biru = korelasi negatif (sesuai palet RdBu_r model) · Klik nama indikator untuk scatter plot.</span>
+                          <span>Catatan: Maks |r| pada matriks 13×13 sebesar {Number(matData.max_abs_off_diag || 0).toFixed(4)}.</span>
+                        </div>
+                      </div>
+                    )
+                  })()}
                 </div>
               )}
 

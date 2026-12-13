@@ -29,6 +29,7 @@ export const useAuthStore = create((set) => ({
   isLoading: true,
   isLoggingIn: false,
   error: null,
+  loginMeta: null,
   isInitialized: false,
 
   // Memeriksa session Django ketika aplikasi pertama kali dibuka.
@@ -79,7 +80,7 @@ export const useAuthStore = create((set) => ({
 
   // Login menggunakan session Django.
   login: async (email, password) => {
-    set({ isLoggingIn: true, error: null })
+    set({ isLoggingIn: true, error: null, loginMeta: null })
 
     try {
       const data = await authApi.login({ email, password })
@@ -96,14 +97,31 @@ export const useAuthStore = create((set) => ({
         isLoggingIn: false,
         isInitialized: true,
         error: null,
+        loginMeta: null,
       })
 
       return { success: true }
     } catch (err) {
+      const respData = err.response?.data || {}
       const detail =
-        err.response?.data?.detail ||
+        respData.detail ||
         err.message ||
         'Gagal login. Periksa email dan password.'
+
+      const meta =
+        respData.locked || respData.cooldown || respData.code
+          ? {
+              code: respData.code || null,
+              locked: Boolean(respData.locked),
+              cooldown: Boolean(respData.cooldown),
+              failedAttempts: respData.failed_attempts ?? null,
+              maxAttempts: respData.max_attempts ?? 5,
+              remainingAttempts: respData.remaining_attempts ?? null,
+              retryAfterSeconds: Number(respData.retry_after_seconds || 0),
+              cooldownUntil: respData.cooldown_until || null,
+              lockedUntil: respData.locked_until || null,
+            }
+          : null
 
       set({
         user: null,
@@ -112,9 +130,10 @@ export const useAuthStore = create((set) => ({
         isLoggingIn: false,
         isInitialized: true,
         error: detail,
+        loginMeta: meta,
       })
 
-      return { success: false, error: detail }
+      return { success: false, error: detail, meta }
     }
   },
 
@@ -146,7 +165,7 @@ export const useAuthStore = create((set) => ({
     })
   },
 
-  clearError: () => set({ error: null }),
+  clearError: () => set({ error: null, loginMeta: null }),
 }))
 
 // Sinkronisasi jika session kedaluwarsa saat pengguna sedang memakai aplikasi.

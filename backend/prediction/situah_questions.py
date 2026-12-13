@@ -395,6 +395,7 @@ def build_dua_belas_pertanyaan(
     p1_stability_rows = []
     p1_scatter_by_feat = {}
     p1_within_fe_pendapatan = None
+    p1_ind_matrix = None
 
     if not df_ref_valid.empty:
         # Korelasi level sektor (skor_kebutuhan_{sektor} vs rasio kemiskinan) pada periode referensi
@@ -462,6 +463,48 @@ def build_dua_belas_pertanyaan(
             row["pearson_q_fdr"] = round(float(q_pear[idx]), 4)
             row["spearman_q_fdr"] = round(float(q_spear[idx]), 4)
         p1_ind_rows = sorted(tmp_rows, key=lambda r: abs(r["spearman_rho"]), reverse=True)
+
+        # Matriks korelasi 13x13 (12 indikator 4 sektor + Rasio Kemiskinan Simulasi)
+        if len(df_ref_valid) >= 6:
+            matrix_cols = [*FITUR_12_SITUAH, "rasio_kemiskinan_aktual_pct"]
+            mat_df = df_ref_valid[matrix_cols].astype(float)
+            corr_s_df = mat_df.corr(method="spearman").fillna(0.0)
+            corr_p_df = mat_df.corr(method="pearson").fillna(0.0)
+            n_feat = len(matrix_cols)
+            s_mat = [
+                [1.0 if i == j else round(float(corr_s_df.iloc[i, j]), 4) for j in range(n_feat)]
+                for i in range(n_feat)
+            ]
+            p_mat = [
+                [1.0 if i == j else round(float(corr_p_df.iloc[i, j]), 4) for j in range(n_feat)]
+                for i in range(n_feat)
+            ]
+            off_diag_abs = [
+                max(abs(s_mat[i][j]), abs(p_mat[i][j]))
+                for i in range(n_feat)
+                for j in range(i + 1, n_feat)
+            ]
+            max_abs_off = max(off_diag_abs) if off_diag_abs else 0.0
+            strong_threshold = 0.50 if max_abs_off >= 0.50 else 0.40 if max_abs_off >= 0.40 else 0.20
+            p1_ind_matrix = {
+                "indicators": [
+                    {
+                        "fitur": f,
+                        "indikator": "Rasio Kemiskinan Simulasi"
+                        if f == "rasio_kemiskinan_aktual_pct"
+                        else str(kamus_map.get(f, {}).get("nama_indikator", f)),
+                        "sektor": "Target"
+                        if f == "rasio_kemiskinan_aktual_pct"
+                        else str(kamus_map.get(f, {}).get("sektor", "-")),
+                    }
+                    for f in matrix_cols
+                ],
+                "spearman": s_mat,
+                "pearson": p_mat,
+                "max_abs_off_diag": round(float(max_abs_off), 4),
+                "strong_threshold": strong_threshold,
+                "n_observasi": int(len(df_ref_valid)),
+            }
 
         # Stabilitas korelasi per tahun & fixed effects within correlation
         for yr in ref_years:
@@ -566,6 +609,7 @@ def build_dua_belas_pertanyaan(
             "stability_rows": p1_stability_rows,
             "scatter_by_feat": p1_scatter_by_feat,
             "sector_rows": p1_sector_rows,
+            "indicator_matrix": p1_ind_matrix,
         },
         "kolom_tabel": [
             {"key": "indikator", "label": "Indikator"},

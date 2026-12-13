@@ -84,8 +84,9 @@ def _ensure_initial_activity_logs():
 
 
 def _load_activity_base():
+    today_str = timezone.localdate().isoformat()
     cached = cache.get(ACTIVITY_CACHE_KEY)
-    if cached is not None:
+    if cached is not None and cached.get("today") == today_str:
         return cached
 
     _ensure_initial_activity_logs()
@@ -127,6 +128,8 @@ def _load_activity_base():
     active_users = User.objects.filter(is_active=True).count()
 
     payload = {
+        "today": today_str,
+        "today_count": sum(1 for item in results if item["dateGroup"] == "HARI INI"),
         "results": results,
         "summary": {
             "total": agg["total"] or len(results),
@@ -167,6 +170,8 @@ def activity_log_list(request):
 
     return Response({
         "count": len(results),
+        "today": base.get("today") or timezone.localdate().isoformat(),
+        "today_count": base.get("today_count", 0),
         "results": results,
         "summary": base["summary"],
     })

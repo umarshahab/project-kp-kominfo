@@ -21,8 +21,8 @@ export const MAP_INDICATORS = [
   },
   {
     key: 'pendidikan',
-    label: 'Pendidikan (SD–SMP)',
-    shortLabel: 'Kerusakan SD–SMP',
+    label: 'Pendidikan (SD–SMP–SMA)',
+    shortLabel: 'Kerusakan SD–SMP–SMA',
     unitLabel: '%',
     getValue: (w) => Number(w?.persen_rusak_sd_smp ?? 0),
     formatShort: (w) => formatPercent(w?.persen_rusak_sd_smp ?? 0),

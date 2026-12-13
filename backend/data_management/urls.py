@@ -14,12 +14,14 @@ from .data_table_views import (
     DataTableDeleteAPIView,
 )
 from .dataset_views import (
+    DatasetCompletenessAPIView,
     DatasetDeleteAPIView,
     DatasetListAPIView,
     DatasetManualInputAPIView,
     DatasetMatchReportAPIView,
     DatasetPreviewAPIView,
     DatasetProcessAPIView,
+    DatasetRunAnalysisAPIView,
     DatasetSchemaAPIView,
     DatasetSyncSidatinAPIView,
     DatasetUploadAPIView,
@@ -62,6 +64,16 @@ urlpatterns = [
         "datasets/sync-sidatin",
         DatasetSyncSidatinAPIView.as_view(),
         name="dataset-sync-sidatin",
+    ),
+    path(
+        "datasets/completeness",
+        DatasetCompletenessAPIView.as_view(),
+        name="dataset-completeness",
+    ),
+    path(
+        "datasets/run-analysis",
+        DatasetRunAnalysisAPIView.as_view(),
+        name="dataset-run-analysis",
     ),
     path(
         "datasets/<int:pk>/preview",

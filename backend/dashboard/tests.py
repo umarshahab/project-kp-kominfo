@@ -116,6 +116,10 @@ class InsightAndPerformanceTests(SimpleTestCase):
 
         with (
             patch("prediction.data_adapter.execute_query", side_effect=fake_query),
+            patch(
+                "prediction.data_adapter.get_master_kelurahan_codes",
+                return_value=df["kode_wilayah"].astype(str).tolist(),
+            ),
             patch("prediction.situah_compat.get_available_analysis_years", return_value=[2026]),
             patch("dashboard.models.Recommendation.objects.aggregate", return_value=mock_agg),
             patch("dashboard.insight_views.get_regional_data", return_value=[]),
@@ -181,7 +185,13 @@ class InsightAndPerformanceTests(SimpleTestCase):
 
         with (
             patch("prediction.data_adapter.execute_query", side_effect=fake_query),
+            patch(
+                "prediction.data_adapter.get_master_kelurahan_codes",
+                return_value=df_kel["kode_wilayah"].astype(str).tolist(),
+            ),
             patch("prediction.situah_compat.get_available_analysis_years", return_value=[2026]),
+            patch("analysis.views.get_available_analysis_years", return_value=[2026]),
+            patch("analysis.views.get_available_data_years", return_value=[2026]),
             patch("analysis.views.get_regional_data", return_value=[]),
         ):
             resp1 = analysis_overview(self._auth_get("/api/analysis/overview/"))
@@ -236,6 +246,10 @@ class InsightAndPerformanceTests(SimpleTestCase):
 
         with (
             patch("prediction.data_adapter.execute_query", side_effect=fake_query),
+            patch(
+                "prediction.data_adapter.get_master_kelurahan_codes",
+                return_value=df_kel["kode_wilayah"].astype(str).tolist(),
+            ),
             patch("prediction.views.get_available_analysis_years", return_value=[2026]),
         ):
             resp1 = prediction_cluster(self._auth_get("/api/prediction/cluster/"))
@@ -276,10 +290,16 @@ class InsightAndPerformanceTests(SimpleTestCase):
             }
         ]
         with patch("dashboard.views.fetch_all", return_value=sample_rows) as mocked_fetch:
+            import json
             resp1 = dashboard_views.dashboard_summary(
                 self._auth_get("/api/dashboard/summary")
             )
             self.assertEqual(resp1.status_code, 200)
+            summary_payload = json.loads(resp1.content)
+            edu_kpi = next((k for k in summary_payload["kpi"] if k["id"] == "pendidikan"), None)
+            self.assertIsNotNone(edu_kpi)
+            self.assertEqual(edu_kpi["title"], "Pendidikan (SD–SMP–SMA)")
+            self.assertIn("SD–SMP–SMA", edu_kpi["changeLabel"])
             self.assertEqual(mocked_fetch.call_count, 1)
 
             resp2 = dashboard_views.dashboard_top_insight(

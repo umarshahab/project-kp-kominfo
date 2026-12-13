@@ -6,9 +6,10 @@ from django.contrib.auth.models import Group
 from django.db import transaction
 from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_protect
-from django.views.decorators.http import require_http_methods
+from django.views.decorators.http import require_http_methods, require_POST
 from dashboard.audit import record_activity
 
+from .lockout import lock_status_payload, reset_lockout_state
 from .models import UserProfile
 
 User = get_user_model()
@@ -39,7 +40,10 @@ def admin_required(request):
             status=401,
         )
 
-    if not request.user.groups.filter(name="Admin").exists():
+    if not (
+        request.user.is_superuser
+        or request.user.groups.filter(name="Admin").exists()
+    ):
         return JsonResponse(
             {"detail": "Anda tidak memiliki hak akses untuk mengelola pengguna."},
             status=403,
@@ -70,6 +74,7 @@ def serialize_user(user):
         "instansi": profile.instansi,
         "jabatan": profile.jabatan,
         "is_active": user.is_active,
+        **lock_status_payload(profile),
         "avatar": (
             "https://api.dicebear.com/7.x/avataaars/svg"
             f"?seed={user.username}"
@@ -381,6 +386,9 @@ def user_detail(request, user_id):
         if "jabatan" in data:
             profile.jabatan = validated["jabatan"]
 
+        if validated.get("password"):
+            reset_lockout_state(profile, save=False)
+
         profile.save()
 
     record_activity(
@@ -392,5 +400,36 @@ def user_detail(request, user_id):
 
     return JsonResponse({
         "detail": "Data pengguna berhasil diperbarui.",
+        **serialize_user(user),
+    })
+
+
+@csrf_protect
+@require_POST
+def unlock_user_account(request, user_id):
+    denied = admin_required(request)
+    if denied:
+        return denied
+
+    try:
+        user = User.objects.get(pk=user_id)
+    except User.DoesNotExist:
+        return JsonResponse(
+            {"detail": "Pengguna tidak ditemukan."},
+            status=404,
+        )
+
+    profile, _ = UserProfile.objects.get_or_create(user=user)
+    reset_lockout_state(profile, save=True)
+
+    record_activity(
+        request,
+        "memulihkan akun yang dibekukan",
+        f"{user.first_name or user.username} ({user.email})",
+        "Keamanan",
+    )
+
+    return JsonResponse({
+        "detail": f"Akun {user.email} berhasil dipulihkan dan dapat login kembali.",
         **serialize_user(user),
     })

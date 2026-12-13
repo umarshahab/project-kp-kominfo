@@ -42,6 +42,7 @@ def _nilai_angka(value):
 
 def _invalidate_recommendation_cache():
     cache.delete(REC_CACHE_KEY)
+    cache.delete("dashboard:recommendations_top3")
 
 
 def get_recommendation_summary(queryset):
@@ -200,26 +201,52 @@ def generate_rekomendasi_p6_engine(tahun=None, skenario_bobot="BOBOT_SETARA"):
 
 def simpan_rekomendasi(daftar, *, prune_stale=False):
     """
-    Menyimpan atau memperbarui rekomendasi. source_key mencegah duplikasi,
-    sementara status dan tanggal_diterapkan yang diubah pengguna dipertahankan.
+    Menyimpan atau memperbarui rekomendasi secara massal (bulk).
+    source_key mencegah duplikasi, sementara status, catatan_aksi, dan tanggal_diterapkan
+    yang diubah pengguna tetap dipertahankan.
     """
-    jumlah_dibuat = 0
-    jumlah_diperbarui = 0
-    active_keys = []
+    if not daftar:
+        return {
+            "dibuat": 0,
+            "diperbarui": 0,
+        }
 
+    deduped = {}
     for item in daftar:
         data = item.copy()
         source_key = data.pop("source_key")
-        active_keys.append(source_key)
+        deduped[source_key] = data
 
-        _, created = Recommendation.objects.update_or_create(
-            source_key=source_key,
-            defaults=data,
-        )
-        if created:
-            jumlah_dibuat += 1
+    active_keys = list(deduped.keys())
+    existing_by_key = {
+        obj.source_key: obj
+        for obj in Recommendation.objects.filter(source_key__in=active_keys)
+    }
+
+    now = timezone.now()
+    to_create = []
+    to_update = []
+    update_fields = set()
+
+    for source_key, data in deduped.items():
+        existing = existing_by_key.get(source_key)
+        if existing is None:
+            to_create.append(Recommendation(source_key=source_key, **data))
         else:
-            jumlah_diperbarui += 1
+            for field, val in data.items():
+                setattr(existing, field, val)
+                update_fields.add(field)
+            existing.updated_at = now
+            to_update.append(existing)
+
+    if to_create:
+        Recommendation.objects.bulk_create(to_create, batch_size=200)
+    if to_update:
+        Recommendation.objects.bulk_update(
+            to_update,
+            fields=[*sorted(update_fields), "updated_at"],
+            batch_size=200,
+        )
 
     if prune_stale and active_keys:
         Recommendation.objects.filter(
@@ -227,12 +254,12 @@ def simpan_rekomendasi(daftar, *, prune_stale=False):
         ).exclude(source_key__in=active_keys).delete()
 
     return {
-        "dibuat": jumlah_dibuat,
-        "diperbarui": jumlah_diperbarui,
+        "dibuat": len(to_create),
+        "diperbarui": len(to_update),
     }
 
 
-def jalankan_generator_rekomendasi():
+def jalankan_generator_rekomendasi(tahun=None, skenario_bobot="BOBOT_SETARA"):
     """
     Menjalankan Rule-Based Recommendation Engine SITUAH dan menyimpannya ke dashboard_recommendation.
     """
@@ -241,18 +268,25 @@ def jalankan_generator_rekomendasi():
     kesalahan = []
 
     try:
-        daftar_rekomendasi, jumlah_kelurahan_terdampak = generate_rekomendasi_p6_engine()
+        daftar_rekomendasi, jumlah_kelurahan_terdampak = generate_rekomendasi_p6_engine(
+            tahun=tahun,
+            skenario_bobot=skenario_bobot,
+        )
     except Exception as exc:
+        logger.warning("Generator rekomendasi SITUAH gagal (tahun=%s): %s", tahun, exc, exc_info=True)
         kesalahan.append({
             "sektor": "SITUAH Rule Engine",
             "detail": str(exc),
         })
 
-    with transaction.atomic():
-        hasil_simpan = simpan_rekomendasi(
-            daftar_rekomendasi,
-            prune_stale=bool(daftar_rekomendasi),
-        )
+    if daftar_rekomendasi:
+        with transaction.atomic():
+            hasil_simpan = simpan_rekomendasi(
+                daftar_rekomendasi,
+                prune_stale=True,
+            )
+    else:
+        hasil_simpan = {"dibuat": 0, "diperbarui": 0}
 
     _invalidate_recommendation_cache()
     berhasil = len(kesalahan) == 0
@@ -264,6 +298,7 @@ def jalankan_generator_rekomendasi():
             if berhasil
             else "Generator selesai dengan kendala."
         ),
+        "detail": kesalahan[0]["detail"] if kesalahan else None,
         "jumlah_temuan_outlier": jumlah_kelurahan_terdampak,
         "jumlah_rekomendasi": len(daftar_rekomendasi),
         "jumlah_rekomendasi_pendidikan": sum(1 for r in daftar_rekomendasi if r.get("kategori") == "Pendidikan"),

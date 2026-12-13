@@ -8,11 +8,13 @@ from rest_framework.response import Response
 
 from dashboard.views import get_regional_data
 from prediction.data_adapter import (
+    get_available_analysis_years,
+    get_available_data_years,
     get_data_imunisasi,
     get_data_kesiapan_imunisasi,
     get_data_kesiapan_situah,
 )
-from prediction.ml_service import get_situah_engine
+from prediction.ml_service import get_situah_cache_version, get_situah_engine
 from prediction.situah_compat import (
     build_situah_analysis_overview_payload,
     fetch_situah_indikator,
@@ -39,7 +41,8 @@ def analysis_overview(request):
             request.query_params.get("refresh") in ("1", "true")
             or request.query_params.get("force") in ("1", "true")
         )
-        cache_key = f"{ANALYSIS_OVERVIEW_CACHE_KEY}:{tahun or 'latest'}:{skenario_bobot}"
+        cache_ver = get_situah_cache_version()
+        cache_key = f"{ANALYSIS_OVERVIEW_CACHE_KEY}:v{cache_ver}:{tahun or 'latest'}:{skenario_bobot}"
 
         if not force_refresh:
             cached_payload = cache.get(cache_key)
@@ -48,7 +51,7 @@ def analysis_overview(request):
 
         df_ind = fetch_situah_indikator(tahun=tahun)
         readiness = get_data_kesiapan_situah(df=df_ind, tahun=tahun)
-        if not readiness["siap"]:
+        if not readiness.get("feature_ready", readiness.get("siap")):
             return Response({
                 "success": False,
                 "message": readiness["pesan"],
@@ -100,12 +103,16 @@ def analysis_readiness(request):
         readiness = get_data_kesiapan_situah(df=df_ind, tahun=tahun)
         readiness_imunisasi = get_data_kesiapan_imunisasi()
 
+        analysis_years = get_available_analysis_years()
+        data_years = get_available_data_years()
         return Response({
             "success": True,
             "engine": "SITUAH v1.1.0",
             "data": {
                 "kelurahan": readiness,
                 "imunisasi": readiness_imunisasi,
+                "tahun_data_tersedia": data_years,
+                "tahun_siap_analisis": analysis_years,
             },
             "fitur_analisis": {
                 "cluster_kelurahan": readiness["siap"],
