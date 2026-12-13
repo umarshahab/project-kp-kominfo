@@ -9,7 +9,6 @@ import { Button } from '@/components/ui/Button'
 import { Badge } from '@/components/ui/Badge'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { FileDropzone } from './FileDropzone'
-import { ManualInputCard } from './ManualInputCard'
 import { ProcessingQueue } from './ProcessingQueue'
 import { DatasetPreview } from './DatasetPreview'
 import { MatchReport } from './MatchReport'
@@ -106,32 +105,6 @@ export function DataProcessingPage() {
     },
   })
 
-  const manualInputMutation = useMutation({
-    mutationFn: (payload) => datasetsApi.submitManual(payload),
-    onSuccess: (res) => {
-      invalidateDownstreamPipeline()
-      if (res?.dataset) {
-        setSelectedDataset(res.dataset)
-      }
-      setPipelineResult({
-        rowsSaved: res?.rows_saved || 1,
-        recommendations: res?.recommendations || {},
-      })
-      addToast({
-        type: 'success',
-        title: 'Data Baru Tersimpan & Tersinkron',
-        message: 'Data muncul di Data Table, Analisis, Insight, dan Rekomendasi.',
-      })
-    },
-    onError: (err) => {
-      addToast({
-        type: 'danger',
-        title: 'Gagal Menyimpan Data',
-        message: err?.response?.data?.detail || 'Periksa kembali data yang diinputkan.',
-      })
-    },
-  })
-
   const processMutation = useMutation({
     mutationFn: (id) => datasetsApi.processDataset(id),
     onSuccess: (res) => {
@@ -154,7 +127,11 @@ export function DataProcessingPage() {
       addToast({
         type: 'danger',
         title: 'Gagal Memproses Data',
-        message: err?.response?.data?.detail || 'Terjadi kesalahan sistem saat memproses data.',
+        message:
+          err?.response?.data?.detail ||
+          (err?.code === 'ECONNABORTED'
+            ? 'Waktu tunggu server habis. Cek Data Tabel karena proses di server mungkin telah selesai.'
+            : err?.message || 'Terjadi kesalahan sistem saat memproses data.'),
       })
     },
   })
@@ -225,7 +202,7 @@ export function DataProcessingPage() {
             <Badge variant="info" size="xs">Admin & Operator</Badge>
           </div>
           <p className="text-xs text-gray-500 mt-1">
-            Input data baru atau unggah berkas untuk diteruskan ke Data Table, Analisis, Insight, dan Rekomendasi
+            Unggah berkas data sektoral sesuai tahun data untuk diteruskan ke Data Table, Analisis, Insight, dan Rekomendasi
           </p>
         </div>
 
@@ -304,15 +281,7 @@ export function DataProcessingPage() {
         </div>
       )}
 
-      {/* 2. Manual Data Entry Form */}
-      <ManualInputCard
-        schemas={schemasQuery.data?.schemas || []}
-        wilayah={schemasQuery.data?.wilayah || []}
-        onSubmitManual={(payload) => manualInputMutation.mutateAsync(payload)}
-        isSubmitting={manualInputMutation.isPending}
-      />
-
-      {/* 3. File Upload Dropzone */}
+      {/* 2. File Upload Dropzone (Upload Langsung + Tahun Data) */}
       <FileDropzone
         categories={categoriesQuery.data?.results || []}
         schemas={schemasQuery.data?.schemas || []}

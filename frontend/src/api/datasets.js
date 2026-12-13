@@ -15,6 +15,7 @@ export const datasetsApi = {
   },
   upload: async (formData, onProgress) => {
     const res = await apiClient.post('/datasets/upload', formData, {
+      timeout: 120000,
       headers: { 'Content-Type': 'multipart/form-data' },
       onUploadProgress: (progressEvent) => {
         if (onProgress && progressEvent.total) {
@@ -34,7 +35,7 @@ export const datasetsApi = {
     return res.data
   },
   processDataset: async (id) => {
-    const res = await apiClient.post(`/datasets/${id}/process`)
+    const res = await apiClient.post(`/datasets/${id}/process`, {}, { timeout: 120000 })
     return res.data
   },
   deleteDataset: async (id) => {
@@ -42,7 +43,7 @@ export const datasetsApi = {
     return res.data
   },
   syncSidatin: async () => {
-    const res = await apiClient.post('/datasets/sync-sidatin')
+    const res = await apiClient.post('/datasets/sync-sidatin', {}, { timeout: 120000 })
     return res.data
   },
 }

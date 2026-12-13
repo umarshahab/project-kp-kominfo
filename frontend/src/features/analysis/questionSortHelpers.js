@@ -1,88 +1,91 @@
 /**
  * Helper filter wilayah (Kecamatan / Kelurahan) dan pengurutan spesifik
- * untuk masing-masing 12 pertanyaan utama SITUAH.
+ * untuk masing-masing 12 pertanyaan utama SITUAH v1.1.0 (P1–P12).
  */
 
 export const SORT_OPTIONS_BY_QUESTION = {
   P1: [
-    { value: 'kemiskinan_desc', label: 'Rasio Kemiskinan Tertinggi (2023–2025)', hideOn2026: true },
-    { value: 'pendapatan_asc', label: 'Pendapatan Indikator Terendah' },
-    { value: 'ats_desc', label: 'Anak Tidak Sekolah Tertinggi' },
-    { value: 'putus_desc', label: 'Putus Sekolah Tertinggi' },
-    { value: 'kesehatan_asc', label: 'Pelayanan Kesehatan Balita Terendah' },
-    { value: 'terlantar_desc', label: 'Penduduk Terlantar Tertinggi' },
-    { value: 'multisektor_desc', label: 'Skor Kebutuhan Multisektor Tertinggi' },
-  ],
-  P2: [
     { value: 'pendapatan_asc', label: 'Pendapatan Terendah (dengan Kemiskinan)' },
+    { value: 'indikator_desc', label: 'Indikator Terpilih Tertinggi' },
+    { value: 'indikator_asc', label: 'Indikator Terpilih Terendah' },
+    { value: 'kemiskinan_desc', label: 'Rasio Kemiskinan Tertinggi (2023–2025)', hideOn2026: true },
     { value: 'terlantar_desc', label: 'Penduduk Terlantar Tertinggi' },
     { value: 'disabilitas_desc', label: 'Disabilitas Tercatat Tertinggi' },
     { value: 'ats_desc', label: 'Anak Tidak Sekolah Tertinggi' },
     { value: 'rasio_pengeluaran_desc', label: 'Rasio Pengeluaran/Pendapatan Tertinggi' },
+    { value: 'ekonomi_desc', label: 'Skor Kebutuhan Ekonomi Tertinggi' },
   ],
-  P3: [
-    { value: 'aktual_desc', label: 'Rasio Kemiskinan Aktual Tertinggi' },
-    { value: 'estimasi_desc', label: 'Estimasi Kemiskinan Tertinggi (2025)' },
+  P2: [
     { value: 'error_desc', label: 'Error Absolut Terbesar (2025)' },
     { value: 'error_asc', label: 'Error Absolut Terkecil (2025)' },
+    { value: 'estimasi_desc', label: 'Estimasi Kemiskinan Tertinggi (2025)' },
+    { value: 'aktual_desc', label: 'Rasio Kemiskinan Aktual Tertinggi (2025)' },
     { value: 'perubahan_desc', label: 'Perubahan Kemiskinan Terbesar (2025)' },
   ],
-  P4: [
+  P3: [
     { value: 'cluster_group', label: 'Kelompok Karakteristik (C01 / C02)' },
     { value: 'centroid_asc', label: 'Jarak Centroid Terkecil (Paling Representatif)' },
-    { value: 'centroid_desc', label: 'Jarak Centroid Terbesar' },
+    { value: 'centroid_desc', label: 'Jarak Centroid Terbesar (Wilayah Perbatasan)' },
     { value: 'flag_tinjau', label: 'Flag Peninjauan Profil Terlebih Dahulu' },
   ],
-  P5: [
+  P4: [
     { value: 'ekonomi_desc', label: 'Skor Kebutuhan Ekonomi Tertinggi' },
     { value: 'sosial_desc', label: 'Skor Kebutuhan Sosial Tertinggi' },
     { value: 'pendidikan_desc', label: 'Skor Kebutuhan Pendidikan Tertinggi' },
     { value: 'kesehatan_desc', label: 'Skor Kebutuhan Kesehatan Tertinggi' },
     { value: 'multisektor_desc', label: 'Skor Kebutuhan Multisektor Tertinggi' },
   ],
-  P6: [
+  P5: [
     { value: 'multisektor_desc', label: 'Kebutuhan Multisektor Tertinggi (Bappeda)' },
     { value: 'pendidikan_desc', label: 'Kebutuhan Pendidikan Tertinggi (Disdik)' },
     { value: 'kesehatan_desc', label: 'Kebutuhan Kesehatan Tertinggi (Dinkes)' },
     { value: 'ekonomi_desc', label: 'Kebutuhan Ekonomi Tertinggi (Ekonomi)' },
     { value: 'sosial_desc', label: 'Kebutuhan Sosial Tertinggi (Dinsos)' },
-    { value: 'anc6_desc', label: 'Kebutuhan Pemeriksaan ANC6 Tertinggi' },
+  ],
+  P6: [
+    { value: 'skor_kebutuhan_desc', label: 'Skor Kebutuhan Indikator Tertinggi' },
+    { value: 'z_abs_desc', label: 'Besaran |Z-Score| Terbesar' },
+    { value: 'nilai_asc', label: 'Nilai Asli Terendah' },
+    { value: 'nilai_desc', label: 'Nilai Asli Tertinggi' },
   ],
   P7: [
-    { value: 'delta_desc', label: 'Kenaikan Kebutuhan Terbesar' },
-    { value: 'delta_asc', label: 'Penurunan Kebutuhan Terbesar' },
-    { value: 'rank_up', label: 'Kenaikan Peringkat Prioritas' },
-    { value: 'rank_down', label: 'Penurunan Peringkat Prioritas' },
-    { value: 'cluster_change', label: 'Perubahan Cluster Terlebih Dahulu' },
-  ],
-  P8: [
-    { value: 'topsis_desc', label: 'Nilai Preferensi TOPSIS Tertinggi' },
-  ],
-  P9: [
-    { value: 'topsis_skenario', label: 'Preferensi TOPSIS Skenario Aktif' },
-    { value: 'rentang_desc', label: 'Perubahan Peringkat Terbesar (RentangΔ)' },
-    { value: 'top10_freq', label: 'Frekuensi Masuk Top-10 Terbanyak' },
-  ],
-  P10: [
+    { value: 'topsis_rank', label: 'Ranking TOPSIS Teratas (#1–#36)' },
     { value: 'rekom_desc', label: 'Jumlah Rekomendasi Terbanyak' },
     { value: 'skor_maks_desc', label: 'Skor Rekomendasi Maksimum Tertinggi' },
     { value: 'sektor_count_desc', label: 'Jumlah Sektor Rekomendasi Terbanyak' },
-    { value: 'topsis_rank', label: 'Ranking TOPSIS Teratas' },
   ],
-  P11: [
+  P8: [
     { value: 'skor_kebutuhan_desc', label: 'Skor Kebutuhan Indikator Pemicu Tertinggi' },
     { value: 'topsis_rank', label: 'Prioritas TOPSIS Wilayah Teratas' },
+  ],
+  P9: [
+    { value: 'topsis_desc', label: 'Nilai Preferensi TOPSIS Tertinggi' },
+  ],
+  P10: [
+    { value: 'topsis_skenario', label: 'Peringkat TOPSIS Skenario Aktif' },
+    { value: 'delta_rank_desc', label: 'Kenaikan Peringkat Terbesar vs Setara' },
+    { value: 'top10_freq', label: 'Frekuensi Masuk Top-10 Terbanyak' },
+  ],
+  P11: [
+    { value: 'delta_desc', label: 'Kenaikan Kebutuhan Terbesar (ΔS)' },
+    { value: 'delta_asc', label: 'Penurunan Kebutuhan Terbesar (ΔS)' },
+    { value: 'rank_up', label: 'Kenaikan Peringkat Prioritas' },
+    { value: 'rank_down', label: 'Penurunan Peringkat Prioritas' },
+    { value: 'cluster_change', label: 'Perubahan Cluster Terlebih Dahulu' },
+    { value: 'rekom_delta_desc', label: 'Perubahan Jumlah Rekomendasi Terbesar' },
   ],
   P12: [
     { value: 'multisektor_desc', label: 'Layer: Kebutuhan Multisektor Tertinggi' },
     { value: 'topsis_rank', label: 'Layer: Prioritas Wilayah (TOPSIS)' },
-    { value: 'kemiskinan_desc', label: 'Layer: Rasio Kemiskinan Tertinggi' },
+    { value: 'penduduk_desc', label: 'Layer: Jumlah Penduduk Terbesar' },
+    { value: 'kemiskinan_desc', label: 'Layer: Rasio Kemiskinan Tertinggi', hideOn2026: true },
+    { value: 'estimasi_desc', label: 'Layer: Estimasi Kemiskinan Tertinggi' },
     { value: 'cluster_group', label: 'Layer: Kelompok Wilayah (C01 / C02)' },
     { value: 'pendidikan_desc', label: 'Layer: Kebutuhan Pendidikan Tertinggi' },
     { value: 'kesehatan_desc', label: 'Layer: Kebutuhan Kesehatan Tertinggi' },
     { value: 'ekonomi_desc', label: 'Layer: Kebutuhan Ekonomi Tertinggi' },
     { value: 'sosial_desc', label: 'Layer: Kebutuhan Sosial Tertinggi' },
-    { value: 'rekom_desc', label: 'Layer: Jumlah Rekomendasi Terbanyak' },
+    { value: 'rekom_desc', label: 'Layer: Jumlah Usulan Program Terbanyak' },
     { value: 'flag_tinjau', label: 'Layer: Peninjauan Profil Terlebih Dahulu' },
   ],
 }
@@ -93,12 +96,20 @@ export function getDefaultSortForQuestion(qId, year) {
   return (valid[0] || opts[0])?.value || 'multisektor_desc'
 }
 
-const fmtNum = (val, digits = 2) => {
-  if (val === null || val === undefined || val === '') return '-'
-  const n = Number(val)
-  if (!Number.isFinite(n)) return String(val)
-  return n.toLocaleString('id-ID', { maximumFractionDigits: digits })
-}
+export const MAP_LAYER_OPTIONS = [
+  { key: 'multisektor', label: 'Kebutuhan Multisektor', sortBy: 'multisektor_desc' },
+  { key: 'prioritas', label: 'Prioritas Wilayah (TOPSIS)', sortBy: 'topsis_rank' },
+  { key: 'penduduk', label: 'Jumlah Penduduk', sortBy: 'penduduk_desc' },
+  { key: 'kemiskinan', label: 'Rasio Kemiskinan (s.d. 2025)', sortBy: 'kemiskinan_desc' },
+  { key: 'estimasi_kemiskinan', label: 'Estimasi Kemiskinan (2025)', sortBy: 'estimasi_desc' },
+  { key: 'cluster', label: 'Cluster (C01 / C02)', sortBy: 'cluster_group' },
+  { key: 'pendidikan', label: 'Kebutuhan Pendidikan', sortBy: 'pendidikan_desc' },
+  { key: 'kesehatan', label: 'Kebutuhan Kesehatan', sortBy: 'kesehatan_desc' },
+  { key: 'ekonomi', label: 'Kebutuhan Ekonomi', sortBy: 'ekonomi_desc' },
+  { key: 'sosial', label: 'Kebutuhan Sosial', sortBy: 'sosial_desc' },
+  { key: 'rekomendasi', label: 'Jumlah Usulan Program', sortBy: 'rekom_desc' },
+  { key: 'peninjauan', label: 'Peninjauan Profil', sortBy: 'flag_tinjau' },
+]
 
 export function buildQuestionWilayahView({
   qId,
@@ -108,9 +119,16 @@ export function buildQuestionWilayahView({
   selectedKelurahan,
   selectedCluster = 'SEMUA',
   selectedRule = 'SEMUA',
+  selectedOpd = 'SEMUA',
+  selectedIndicator = 'ekonomi__pendapatan_indikator_rp',
+  selectedP6Mode = 'BY_KELURAHAN',
+  selectedNeedCategory = 'SEMUA',
+  selectedAttentionTier = 'SEMUA',
+  temporalStartYear = '2025',
+  temporalEndYear = '2026',
+  temporalSector = 'multisektor',
   kelurahanDetail = [],
-  activeQuestion,
-  situahRekomendasi = [],
+  activeQuestion = null,
 }) {
   const matchesTerritory = (row) => {
     const kec = String(row.kecamatan || '').toUpperCase()
@@ -124,329 +142,526 @@ export function buildQuestionWilayahView({
     return true
   }
 
-  // P7 (Perubahan Tahunan): uses activeQuestion.tabel (36 kelurahan with delta_skor & rank changes)
-  if (qId === 'P7') {
+  // P1: Kaitan Multisektor (Daftar wilayah untuk indikator terpilih + korelasi indikator)
+  if (qId === 'P1') {
+    const base = kelurahanDetail.filter(matchesTerritory)
+    const sorted = [...base].sort((a, b) => {
+      if (sortBy === 'indikator_desc') {
+        return Number(b[selectedIndicator] ?? -Infinity) - Number(a[selectedIndicator] ?? -Infinity)
+      }
+      if (sortBy === 'indikator_asc') {
+        return Number(a[selectedIndicator] ?? Infinity) - Number(b[selectedIndicator] ?? Infinity)
+      }
+      if (sortBy === 'kemiskinan_desc') {
+        return Number(b.rasio_kemiskinan_aktual_pct ?? -1) - Number(a.rasio_kemiskinan_aktual_pct ?? -1)
+      }
+      if (sortBy === 'terlantar_desc') {
+        return Number(b.sosial__total_terlantar_per_1000_penduduk || 0) - Number(a.sosial__total_terlantar_per_1000_penduduk || 0)
+      }
+      if (sortBy === 'disabilitas_desc') {
+        return Number(b.sosial__disabilitas_tercatat_per_1000_penduduk || 0) - Number(a.sosial__disabilitas_tercatat_per_1000_penduduk || 0)
+      }
+      if (sortBy === 'ats_desc') {
+        return Number(b.pendidikan__rasio_anak_tidak_sekolah_pct || 0) - Number(a.pendidikan__rasio_anak_tidak_sekolah_pct || 0)
+      }
+      if (sortBy === 'rasio_pengeluaran_desc') {
+        return Number(b.ekonomi__rasio_pengeluaran_pendapatan_pct || 0) - Number(a.ekonomi__rasio_pengeluaran_pendapatan_pct || 0)
+      }
+      if (sortBy === 'ekonomi_desc') {
+        return Number(b.skor_kebutuhan_ekonomi || 0) - Number(a.skor_kebutuhan_ekonomi || 0)
+      }
+      return Number(a.ekonomi__pendapatan_indikator_rp || 0) - Number(b.ekonomi__pendapatan_indikator_rp || 0)
+    })
+
+    const scatterPts = activeQuestion?.secondary_chart?.scatter_by_feat?.[selectedIndicator] || []
+    const scatterByKode = new Map(scatterPts.map((p) => [String(p.kode_wilayah), p]))
+
+    const rows = sorted.map((r) => {
+      const refScat = scatterByKode.get(String(r.kode_wilayah))
+      return {
+        kode_wilayah: r.kode_wilayah,
+        nama_wilayah: r.nama_wilayah,
+        kecamatan: r.kecamatan,
+        nilai_indikator_terpilih: r[selectedIndicator] ?? refScat?.nilai_indikator,
+        pendapatan_rp: r.ekonomi__pendapatan_indikator_rp,
+        rasio_kemiskinan:
+          String(selectedYear) === '2026'
+            ? refScat?.rasio_kemiskinan_pct != null
+              ? `${Number(refScat.rasio_kemiskinan_pct).toFixed(2)}% (Ref 2025)`
+              : 'Ditahan (2026)'
+            : r.rasio_kemiskinan_aktual_pct,
+        skor_kebutuhan_ekonomi: r.skor_kebutuhan_ekonomi,
+      }
+    })
+
+    return {
+      columns: [
+        { key: 'nama_wilayah', label: 'Kelurahan' },
+        { key: 'kecamatan', label: 'Kecamatan' },
+        { key: 'nilai_indikator_terpilih', label: 'Nilai Indikator', align: 'right' },
+        { key: 'pendapatan_rp', label: 'Pendapatan (Rp)', align: 'right' },
+        {
+          key: 'rasio_kemiskinan',
+          label: String(selectedYear) === '2026' ? 'Kemiskinan (Ref)' : 'Rasio Kemiskinan (%)',
+          align: String(selectedYear) === '2026' ? 'left' : 'right',
+        },
+        { key: 'skor_kebutuhan_ekonomi', label: 'Skor Ekonomi', align: 'right' },
+      ],
+      rows,
+    }
+  }
+
+  // P2: Estimasi Kemiskinan (Evaluasi 2025 untuk seluruh 36 kelurahan + 2026 notice)
+  if (qId === 'P2') {
     const base = (activeQuestion?.tabel || []).filter(matchesTerritory)
     const sorted = [...base].sort((a, b) => {
-      if (sortBy === 'delta_asc') return Number(a.delta_skor || 0) - Number(b.delta_skor || 0)
-      if (sortBy === 'rank_up') {
-        const da = parseInt(String(a.rank_awal || '#0').replace('#', ''), 10) - parseInt(String(a.rank_akhir || '#0').replace('#', ''), 10)
-        const db = parseInt(String(b.rank_awal || '#0').replace('#', ''), 10) - parseInt(String(b.rank_akhir || '#0').replace('#', ''), 10)
-        return db - da
-      }
-      if (sortBy === 'rank_down') {
-        const da = parseInt(String(a.rank_akhir || '#0').replace('#', ''), 10) - parseInt(String(a.rank_awal || '#0').replace('#', ''), 10)
-        const db = parseInt(String(b.rank_akhir || '#0').replace('#', ''), 10) - parseInt(String(b.rank_awal || '#0').replace('#', ''), 10)
-        return db - da
-      }
-      if (sortBy === 'cluster_change') {
-        const ca = a.klaster_awal !== a.klaster_akhir ? 0 : 1
-        const cb = b.klaster_awal !== b.klaster_akhir ? 0 : 1
-        return ca - cb || Math.abs(Number(b.delta_skor || 0)) - Math.abs(Number(a.delta_skor || 0))
-      }
-      return Number(b.delta_skor || 0) - Number(a.delta_skor || 0)
+      if (sortBy === 'error_asc') return Number(a.error_absolut_pp ?? 999) - Number(b.error_absolut_pp ?? 999)
+      if (sortBy === 'estimasi_desc') return Number(b.estimasi_2025_pct ?? -1) - Number(a.estimasi_2025_pct ?? -1)
+      if (sortBy === 'aktual_desc') return Number(b.aktual_2025_pct ?? -1) - Number(a.aktual_2025_pct ?? -1)
+      if (sortBy === 'perubahan_desc') return Math.abs(Number(b.perubahan_pp ?? 0)) - Math.abs(Number(a.perubahan_pp ?? 0))
+      return Number(b.error_absolut_pp ?? -1) - Number(a.error_absolut_pp ?? -1)
     })
 
     return {
-      columns: activeQuestion?.kolom_tabel || [],
+      columns: [
+        { key: 'nama_wilayah', label: 'Kelurahan' },
+        { key: 'kecamatan', label: 'Kecamatan' },
+        { key: 'riwayat_2024_pct', label: 'Riwayat 2024 (%)', align: 'right' },
+        { key: 'aktual_2025_pct', label: 'Aktual 2025 (%)', align: 'right' },
+        { key: 'estimasi_2025_pct', label: 'Estimasi 2025 (%)', align: 'right' },
+        { key: 'error_absolut_pp', label: 'Error (pp)', align: 'right' },
+      ],
       rows: sorted,
-      chart: {
-        labels: sorted.slice(0, 10).map((r) => r.nama_wilayah),
-        values: sorted.slice(0, 10).map((r) => Number(r.delta_skor || 0)),
-        unitLabel: 'Perubahan Skor Kebutuhan Multisektor (Δ Skor)',
-        unit: 'Δ',
-      },
     }
   }
 
-  // P9 (Simulasi Fokus): uses activeQuestion.tabel (36 kelurahan across 5 scenarios)
-  if (qId === 'P9') {
-    const kecByName = new Map(kelurahanDetail.map((k) => [k.nama_wilayah, k]))
-    const enriched = (activeQuestion?.tabel || [])
-      .map((r) => {
-        const meta = kecByName.get(r.nama_wilayah) || {}
-        return {
-          ...r,
-          kode_wilayah: meta.kode_wilayah || '',
-          kecamatan: meta.kecamatan || '',
-          nilai_preferensi: meta.nilai_preferensi ?? 0,
-          peringkat_topsis: meta.peringkat_topsis ?? 99,
-        }
-      })
+  // P3: Pengelompokan Wilayah (K-Means + Ward + Jarak Centroid)
+  if (qId === 'P3') {
+    const base = (activeQuestion?.tabel || [])
       .filter(matchesTerritory)
+      .filter((r) => selectedCluster === 'SEMUA' || r.kode_cluster === selectedCluster)
+
+    const sorted = [...base].sort((a, b) => {
+      if (sortBy === 'centroid_asc') return Number(a.jarak_centroid ?? 999) - Number(b.jarak_centroid ?? 999)
+      if (sortBy === 'centroid_desc') return Number(b.jarak_centroid ?? -1) - Number(a.jarak_centroid ?? -1)
+      if (sortBy === 'flag_tinjau') {
+        const fa = a.perlu_tinjau_profil ? 0 : 1
+        const fb = b.perlu_tinjau_profil ? 0 : 1
+        return fa - fb || Number(a.jarak_centroid ?? 999) - Number(b.jarak_centroid ?? 999)
+      }
+      return (
+        String(a.kode_cluster).localeCompare(String(b.kode_cluster)) ||
+        Number(a.jarak_centroid ?? 999) - Number(b.jarak_centroid ?? 999)
+      )
+    })
+
+    return {
+      columns: [
+        { key: 'nama_wilayah', label: 'Kelurahan' },
+        { key: 'kecamatan', label: 'Kecamatan' },
+        { key: 'kode_cluster', label: 'Cluster', type: 'badge' },
+        { key: 'ward_cluster', label: 'Ward (Ref)' },
+        { key: 'sektor_dominan', label: 'Sektor Dominan' },
+        { key: 'jarak_centroid', label: 'Jarak Centroid', align: 'right' },
+        { key: 'status_peninjauan', label: 'Peninjauan Profil', type: 'badge' },
+      ],
+      rows: sorted,
+    }
+  }
+
+  // P4: Profil Kelompok (Anggota cluster terpilih diurutkan berdasar kebutuhan sektor)
+  if (qId === 'P4') {
+    const base = kelurahanDetail
+      .filter(matchesTerritory)
+      .filter((r) => selectedCluster === 'SEMUA' || r.kode_cluster === selectedCluster)
+
+    const sorted = [...base].sort((a, b) => {
+      if (sortBy === 'sosial_desc') return Number(b.skor_kebutuhan_sosial || 0) - Number(a.skor_kebutuhan_sosial || 0)
+      if (sortBy === 'pendidikan_desc') return Number(b.skor_kebutuhan_pendidikan || 0) - Number(a.skor_kebutuhan_pendidikan || 0)
+      if (sortBy === 'kesehatan_desc') return Number(b.skor_kebutuhan_kesehatan || 0) - Number(a.skor_kebutuhan_kesehatan || 0)
+      if (sortBy === 'multisektor_desc') return Number(b.skor_kebutuhan_multisektor || 0) - Number(a.skor_kebutuhan_multisektor || 0)
+      return Number(b.skor_kebutuhan_ekonomi || 0) - Number(a.skor_kebutuhan_ekonomi || 0)
+    })
+
+    return {
+      columns: [
+        { key: 'nama_wilayah', label: 'Kelurahan' },
+        { key: 'kecamatan', label: 'Kecamatan' },
+        { key: 'kode_cluster', label: 'Cluster', type: 'badge' },
+        { key: 'skor_kebutuhan_ekonomi', label: 'Ekonomi', align: 'right' },
+        { key: 'skor_kebutuhan_sosial', label: 'Sosial', align: 'right' },
+        { key: 'skor_kebutuhan_pendidikan', label: 'Pendidikan', align: 'right' },
+        { key: 'skor_kebutuhan_kesehatan', label: 'Kesehatan', align: 'right' },
+        { key: 'skor_kebutuhan_multisektor', label: 'Multisektor', align: 'right' },
+      ],
+      rows: sorted,
+    }
+  }
+
+  // P5: Kebutuhan Sektor (Ranking seluruh 36 kelurahan berdasarkan skor kebutuhan sektor)
+  if (qId === 'P5') {
+    const base = (activeQuestion?.tabel || []).filter(matchesTerritory)
+    const sorted = [...base].sort((a, b) => {
+      if (sortBy === 'pendidikan_desc') return Number(b.pendidikan || 0) - Number(a.pendidikan || 0)
+      if (sortBy === 'kesehatan_desc') return Number(b.kesehatan || 0) - Number(a.kesehatan || 0)
+      if (sortBy === 'ekonomi_desc') return Number(b.ekonomi || 0) - Number(a.ekonomi || 0)
+      if (sortBy === 'sosial_desc') return Number(b.sosial || 0) - Number(a.sosial || 0)
+      return Number(b.multisektor || 0) - Number(a.multisektor || 0)
+    })
+
+    const sekActive =
+      sortBy === 'pendidikan_desc'
+        ? 'Pendidikan'
+        : sortBy === 'kesehatan_desc'
+        ? 'Kesehatan'
+        : sortBy === 'ekonomi_desc'
+        ? 'Ekonomi'
+        : sortBy === 'sosial_desc'
+        ? 'Sosial'
+        : 'Multisektor'
+
+    const rows = sorted.map((r) => ({
+      ...r,
+      indikator_pemicu_aktif: r.top_indikator_per_sektor?.[sekActive] || r.indikator_pemicu,
+    }))
+
+    return {
+      columns: [
+        { key: 'nama_wilayah', label: 'Kelurahan' },
+        { key: 'kecamatan', label: 'Kecamatan' },
+        { key: 'pendidikan', label: 'Pendidikan', align: 'right' },
+        { key: 'kesehatan', label: 'Kesehatan', align: 'right' },
+        { key: 'ekonomi', label: 'Ekonomi', align: 'right' },
+        { key: 'sosial', label: 'Sosial', align: 'right' },
+        { key: 'multisektor', label: 'Multisektor', align: 'right' },
+        { key: 'kategori_multisektor', label: 'Kategori', type: 'badge' },
+        { key: 'indikator_pemicu_aktif', label: `Pemicu (${sekActive})` },
+      ],
+      rows,
+    }
+  }
+
+  // P6: Permasalahan Indikator (Profil seluruh kelurahan + filter kategori kebutuhan)
+  if (qId === 'P6') {
+    const allIndRows = activeQuestion?.tabel || []
+    let filtered = allIndRows
+      .filter(matchesTerritory)
+      .filter(
+        (r) =>
+          selectedNeedCategory === 'SEMUA' ||
+          String(r.kategori_kebutuhan || '').toLowerCase() === selectedNeedCategory.toLowerCase()
+      )
+
+    if (selectedP6Mode === 'BY_INDICATOR') {
+      filtered = filtered.filter((r) => r.fitur === selectedIndicator)
+      const sorted = [...filtered].sort((a, b) => {
+        if (sortBy === 'nilai_asc') return Number(a.nilai_indikator || 0) - Number(b.nilai_indikator || 0)
+        if (sortBy === 'nilai_desc') return Number(b.nilai_indikator || 0) - Number(a.nilai_indikator || 0)
+        if (sortBy === 'z_abs_desc') return Math.abs(Number(b.z_score || 0)) - Math.abs(Number(a.z_score || 0))
+        return Number(b.skor_kebutuhan ?? -1) - Number(a.skor_kebutuhan ?? -1)
+      })
+      return {
+        columns: [
+          { key: 'nama_wilayah', label: 'Kelurahan' },
+          { key: 'kecamatan', label: 'Kecamatan' },
+          { key: 'nilai_indikator', label: 'Nilai Asli', align: 'right' },
+          { key: 'rata_referensi', label: 'Rata Ref', align: 'right' },
+          { key: 'z_score', label: 'Z-Score', align: 'right' },
+          { key: 'skor_kebutuhan', label: 'Skor Kebutuhan', align: 'right' },
+          { key: 'kategori_kebutuhan', label: 'Kategori', type: 'badge' },
+        ],
+        rows: sorted,
+      }
+    }
+
+    // BY_KELURAHAN: tampilkan seluruh kelurahan yang terfilter (atau kelurahan spesifik jika dipilih) beserta 12 indikatornya
+    const kelInds = selectedKelurahan !== 'SEMUA'
+      ? filtered.filter((r) => r.kode_wilayah === selectedKelurahan)
+      : filtered
+    const sorted = [...kelInds].sort((a, b) => {
+      if (sortBy === 'nilai_asc') return Number(a.nilai_indikator || 0) - Number(b.nilai_indikator || 0)
+      if (sortBy === 'nilai_desc') return Number(b.nilai_indikator || 0) - Number(a.nilai_indikator || 0)
+      if (sortBy === 'z_abs_desc') return Math.abs(Number(b.z_score || 0)) - Math.abs(Number(a.z_score || 0))
+      return (
+        Number(b.skor_kebutuhan ?? -1) - Number(a.skor_kebutuhan ?? -1) ||
+        String(a.nama_wilayah || '').localeCompare(String(b.nama_wilayah || ''))
+      )
+    })
+    return {
+      columns: [
+        { key: 'nama_wilayah', label: 'Kelurahan' },
+        { key: 'kecamatan', label: 'Kecamatan' },
+        { key: 'nama_indikator', label: 'Indikator' },
+        { key: 'sektor', label: 'Sektor' },
+        { key: 'nilai_indikator', label: 'Nilai Asli', align: 'right' },
+        { key: 'satuan', label: 'Satuan' },
+        { key: 'rata_referensi', label: 'Rata Ref', align: 'right' },
+        { key: 'z_score', label: 'Z-Score', align: 'right' },
+        { key: 'skor_kebutuhan', label: 'Skor Kebutuhan', align: 'right' },
+        { key: 'kategori_kebutuhan', label: 'Kategori', type: 'badge' },
+      ],
+      rows: sorted,
+    }
+  }
+
+  // P7: Usulan Program (Semua indikator & program usulan per wilayah, terurut rapi sesuai TOPSIS / tingkat perhatian)
+  if (qId === 'P7') {
+    const kelMeta = new Map(kelurahanDetail.map((k) => [String(k.kode_wilayah), k]))
+    const baseRek = (activeQuestion?.tabel || [])
+      .filter(matchesTerritory)
+      .filter(
+        (r) =>
+          selectedAttentionTier === 'SEMUA' ||
+          String(r.tingkat_perhatian || '').toLowerCase() === selectedAttentionTier.toLowerCase()
+      )
+    const enriched = baseRek.map((r) => {
+      const km = kelMeta.get(String(r.kode_wilayah)) || {}
+      const rankT = Number(r.peringkat_topsis || km.peringkat_topsis || 99)
+      return {
+        ...r,
+        peringkat_topsis: rankT,
+        peringkat_topsis_label: `#${rankT}`,
+        jumlah_rekomendasi_wilayah: Number(km.jumlah_rekomendasi || 0),
+        jumlah_sektor_wilayah: Number(km.jumlah_sektor_rekomendasi || 0),
+        sektor_dominan: km.sektor_dominan || r.sektor,
+      }
+    })
 
     const sorted = [...enriched].sort((a, b) => {
-      if (sortBy === 'rentang_desc') return Number(b.rentang_rank || 0) - Number(a.rentang_rank || 0)
-      if (sortBy === 'top10_freq') {
-        const fa = parseInt(String(a.konsistensi_top10 || '0'), 10)
-        const fb = parseInt(String(b.konsistensi_top10 || '0'), 10)
-        return fb - fa || Number(a.peringkat_topsis || 99) - Number(b.peringkat_topsis || 99)
+      if (sortBy === 'topsis_rank') {
+        return a.peringkat_topsis - b.peringkat_topsis || Number(b.skor_kebutuhan || 0) - Number(a.skor_kebutuhan || 0)
       }
-      return Number(a.peringkat_topsis || 99) - Number(b.peringkat_topsis || 99)
+      if (sortBy === 'skor_maks_desc') {
+        return Number(b.skor_kebutuhan || 0) - Number(a.skor_kebutuhan || 0) || a.peringkat_topsis - b.peringkat_topsis
+      }
+      if (sortBy === 'sektor_count_desc') {
+        return (
+          b.jumlah_sektor_wilayah - a.jumlah_sektor_wilayah ||
+          a.peringkat_topsis - b.peringkat_topsis ||
+          Number(b.skor_kebutuhan || 0) - Number(a.skor_kebutuhan || 0)
+        )
+      }
+      return (
+        b.jumlah_rekomendasi_wilayah - a.jumlah_rekomendasi_wilayah ||
+        a.peringkat_topsis - b.peringkat_topsis ||
+        Number(b.skor_kebutuhan || 0) - Number(a.skor_kebutuhan || 0)
+      )
     })
 
     return {
       columns: [
-        { key: 'nama_wilayah', label: 'Kelurahan', align: 'left' },
-        { key: 'kecamatan', label: 'Kecamatan', align: 'left' },
-        { key: 'nilai_preferensi', label: 'Preferensi Aktif', align: 'right' },
-        ...(activeQuestion?.kolom_tabel || []).slice(1),
+        { key: 'peringkat_topsis_label', label: 'Rank TOPSIS' },
+        { key: 'nama_wilayah', label: 'Kelurahan' },
+        { key: 'kecamatan', label: 'Kecamatan' },
+        { key: 'nama_indikator', label: 'Indikator Pemicu' },
+        { key: 'rekomendasi_program', label: 'Program Usulan' },
+        { key: 'sektor', label: 'Sektor' },
+        { key: 'skor_kebutuhan', label: 'Skor Kebutuhan', align: 'right' },
+        { key: 'tingkat_perhatian', label: 'Tingkat Perhatian', type: 'badge' },
       ],
       rows: sorted,
-      chart: {
-        labels: sorted.slice(0, 10).map((r) => r.nama_wilayah),
-        values: sorted.slice(0, 10).map((r) => Number(r.nilai_preferensi || 0)),
-        unitLabel: 'Nilai Preferensi TOPSIS Skenario Aktif',
-        unit: 'Preferensi',
-      },
     }
   }
 
-  // P11 (Dasar & Koordinasi): rule-level rows filtered by territory + selectedRule, sorted by skor_kebutuhan
-  if (qId === 'P11') {
-    const kecByKode = new Map(kelurahanDetail.map((k) => [String(k.kode_wilayah), k.kecamatan]))
-    const filtered = situahRekomendasi
-      .map((r) => ({
-        kode_wilayah: String(r.kode_wilayah),
-        kecamatan: kecByKode.get(String(r.kode_wilayah)) || '',
-        lokasi: String(r.nama_wilayah),
-        rule_id: String(r.rule_id),
-        program: `${r.rule_id} • ${r.rekomendasi_program}`,
-        indikator_nilai: `${r.nama_indikator}: ${fmtNum(r.nilai_indikator, 2)} ${r.satuan}`,
-        skor_kebutuhan: Number(r.skor_kebutuhan || 0),
-        tingkat_kebutuhan: String(r.tingkat_perhatian),
-        dasar_analisis: `${r.alasan_rekomendasi} (Skor ${fmtNum(r.skor_kebutuhan, 2)} ≥ 0,50)`,
-        usulan_tindakan: String(r.usulan_tindakan),
-        koordinasi: String(r.unit_koordinasi_usulan),
-        peringkat_topsis: Number(r.peringkat_topsis || 99),
-      }))
+  // P8: Dasar & Tindak Lanjut (Knowledge Base)
+  if (qId === 'P8') {
+    const base = (activeQuestion?.tabel || [])
       .filter(matchesTerritory)
       .filter((r) => selectedRule === 'SEMUA' || r.rule_id === selectedRule)
+      .filter((r) => selectedOpd === 'SEMUA' || r.unit_koordinasi_usulan === selectedOpd)
+      .filter(
+        (r) =>
+          selectedAttentionTier === 'SEMUA' ||
+          String(r.tingkat_perhatian || '').toLowerCase() === selectedAttentionTier.toLowerCase()
+      )
 
-    const sorted = [...filtered].sort((a, b) =>
-      sortBy === 'topsis_rank'
-        ? a.peringkat_topsis - b.peringkat_topsis || b.skor_kebutuhan - a.skor_kebutuhan
-        : b.skor_kebutuhan - a.skor_kebutuhan || a.peringkat_topsis - b.peringkat_topsis
-    )
-
-    return {
-      columns: [
-        { key: 'lokasi', label: 'Kelurahan', align: 'left' },
-        { key: 'kecamatan', label: 'Kecamatan', align: 'left' },
-        { key: 'program', label: 'Program Usulan', align: 'left' },
-        { key: 'skor_kebutuhan', label: 'Skor Indikator', align: 'right' },
-        { key: 'tingkat_kebutuhan', label: 'Tingkat Kebutuhan', align: 'left', type: 'badge' },
-        { key: 'dasar_analisis', label: 'Dasar Analisis', align: 'left' },
-        { key: 'usulan_tindakan', label: 'Usulan Tindakan', align: 'left' },
-        { key: 'koordinasi', label: 'Pihak Dikoordinasikan', align: 'left' },
-      ],
-      rows: sorted.slice(0, 36),
-      chart: {
-        labels: sorted.slice(0, 10).map((r) => `${r.lokasi} (${r.rule_id})`),
-        values: sorted.slice(0, 10).map((r) => Number(r.skor_kebutuhan || 0)),
-        unitLabel: 'Skor Kebutuhan Indikator Pemicu Tertinggi',
-        unit: 'Skor',
-      },
-    }
-  }
-
-  // All other questions (P1, P2, P3, P4, P5, P6, P8, P10, P12): operate directly on 36 kelurahanDetail
-  let baseList = kelurahanDetail.filter(matchesTerritory)
-  if (qId === 'P5' && selectedCluster !== 'SEMUA') {
-    baseList = baseList.filter((r) => r.kode_cluster === selectedCluster)
-  }
-
-  const sortComparators = {
-    kemiskinan_desc: (a, b) => (b.rasio_kemiskinan_aktual_pct ?? -1) - (a.rasio_kemiskinan_aktual_pct ?? -1),
-    pendapatan_asc: (a, b) => a.ekonomi__pendapatan_indikator_rp - b.ekonomi__pendapatan_indikator_rp,
-    ats_desc: (a, b) => b.pendidikan__rasio_anak_tidak_sekolah_pct - a.pendidikan__rasio_anak_tidak_sekolah_pct,
-    putus_desc: (a, b) => b.pendidikan__rasio_putus_tercatat_pct - a.pendidikan__rasio_putus_tercatat_pct,
-    kesehatan_asc: (a, b) => a.kesehatan__cakupan_balita_terlayani_pct - b.kesehatan__cakupan_balita_terlayani_pct,
-    terlantar_desc: (a, b) => b.sosial__total_terlantar_per_1000_penduduk - a.sosial__total_terlantar_per_1000_penduduk,
-    disabilitas_desc: (a, b) => b.sosial__disabilitas_tercatat_per_1000_penduduk - a.sosial__disabilitas_tercatat_per_1000_penduduk,
-    rasio_pengeluaran_desc: (a, b) => b.ekonomi__rasio_pengeluaran_pendapatan_pct - a.ekonomi__rasio_pengeluaran_pendapatan_pct,
-    aktual_desc: (a, b) => (b.rasio_kemiskinan_aktual_pct ?? -1) - (a.rasio_kemiskinan_aktual_pct ?? -1),
-    estimasi_desc: (a, b) => (b.estimasi_kemiskinan_pct ?? -1) - (a.estimasi_kemiskinan_pct ?? -1),
-    error_desc: (a, b) => (b.error_absolut_estimasi_pp ?? -1) - (a.error_absolut_estimasi_pp ?? -1),
-    error_asc: (a, b) => (a.error_absolut_estimasi_pp ?? 999) - (b.error_absolut_estimasi_pp ?? 999),
-    perubahan_desc: (a, b) => Math.abs(b.perubahan_kemiskinan_pp ?? -1) - Math.abs(a.perubahan_kemiskinan_pp ?? -1),
-    cluster_group: (a, b) =>
-      String(a.kode_cluster).localeCompare(String(b.kode_cluster)) ||
-      (a.jarak_centroid ?? 99) - (b.jarak_centroid ?? 99),
-    centroid_asc: (a, b) => (a.jarak_centroid ?? 99) - (b.jarak_centroid ?? 99),
-    centroid_desc: (a, b) => (b.jarak_centroid ?? -1) - (a.jarak_centroid ?? -1),
-    flag_tinjau: (a, b) => Number(b.perlu_tinjau_profil) - Number(a.perlu_tinjau_profil) || (b.jarak_centroid ?? 0) - (a.jarak_centroid ?? 0),
-    pendidikan_desc: (a, b) => b.skor_kebutuhan_pendidikan - a.skor_kebutuhan_pendidikan,
-    kesehatan_desc: (a, b) => b.skor_kebutuhan_kesehatan - a.skor_kebutuhan_kesehatan,
-    ekonomi_desc: (a, b) => b.skor_kebutuhan_ekonomi - a.skor_kebutuhan_ekonomi,
-    sosial_desc: (a, b) => b.skor_kebutuhan_sosial - a.skor_kebutuhan_sosial,
-    multisektor_desc: (a, b) => b.skor_kebutuhan_multisektor - a.skor_kebutuhan_multisektor,
-    anc6_desc: (a, b) => (b.skor_anc6 ?? 0) - (a.skor_anc6 ?? 0),
-    topsis_desc: (a, b) => a.peringkat_topsis - b.peringkat_topsis,
-    topsis_rank: (a, b) => a.peringkat_topsis - b.peringkat_topsis,
-    rekom_desc: (a, b) => b.jumlah_rekomendasi - a.jumlah_rekomendasi || a.peringkat_topsis - b.peringkat_topsis,
-    skor_maks_desc: (a, b) => (b.skor_rekomendasi_maksimum ?? 0) - (a.skor_rekomendasi_maksimum ?? 0),
-    sektor_count_desc: (a, b) => (b.jumlah_sektor_rekomendasi ?? 0) - (a.jumlah_sektor_rekomendasi ?? 0) || b.jumlah_rekomendasi - a.jumlah_rekomendasi,
-  }
-
-  const sorted = [...baseList].sort(sortComparators[sortBy] || sortComparators.multisektor_desc)
-
-  if (qId === 'P1' || qId === 'P2') {
-    const activeVal = (r) => {
-      if (sortBy === 'kemiskinan_desc') return r.rasio_kemiskinan_aktual_pct ?? 0
-      if (sortBy === 'pendapatan_asc') return r.ekonomi__pendapatan_indikator_rp
-      if (sortBy === 'ats_desc') return r.pendidikan__rasio_anak_tidak_sekolah_pct
-      if (sortBy === 'putus_desc') return r.pendidikan__rasio_putus_tercatat_pct
-      if (sortBy === 'kesehatan_asc') return r.kesehatan__cakupan_balita_terlayani_pct
-      if (sortBy === 'terlantar_desc') return r.sosial__total_terlantar_per_1000_penduduk
-      if (sortBy === 'disabilitas_desc') return r.sosial__disabilitas_tercatat_per_1000_penduduk
-      if (sortBy === 'rasio_pengeluaran_desc') return r.ekonomi__rasio_pengeluaran_pendapatan_pct
-      return r.skor_kebutuhan_multisektor
-    }
+    const topsisByKode = new Map(kelurahanDetail.map((k) => [String(k.kode_wilayah), Number(k.peringkat_topsis || 99)]))
+    const sorted = [...base].sort((a, b) => {
+      if (sortBy === 'topsis_rank') {
+        return (
+          (topsisByKode.get(String(a.kode_wilayah)) ?? 99) -
+            (topsisByKode.get(String(b.kode_wilayah)) ?? 99) ||
+          Number(b.skor_kebutuhan || 0) - Number(a.skor_kebutuhan || 0)
+        )
+      }
+      return Number(b.skor_kebutuhan || 0) - Number(a.skor_kebutuhan || 0)
+    })
 
     return {
       columns: [
-        { key: 'nama_wilayah', label: 'Kelurahan', align: 'left' },
-        { key: 'kecamatan', label: 'Kecamatan', align: 'left' },
-        { key: 'ekonomi__pendapatan_indikator_rp', label: 'Pendapatan (Rp)', align: 'right' },
-        { key: 'pendidikan__rasio_anak_tidak_sekolah_pct', label: 'Anak Tdk Sekolah (%)', align: 'right' },
-        { key: 'sosial__total_terlantar_per_1000_penduduk', label: 'Terlantar (/1k)', align: 'right' },
-        {
-          key: 'rasio_kemiskinan_aktual_pct',
-          label: String(selectedYear) === '2026' ? 'Kemiskinan (Ditahan)' : `Kemiskinan ${selectedYear} (%)`,
-          align: 'right',
-        },
-        { key: 'tahun', label: 'Tahun', align: 'right' },
+        { key: 'nama_wilayah', label: 'Kelurahan' },
+        { key: 'rule_id', label: 'Aturan', type: 'badge' },
+        { key: 'rekomendasi_program', label: 'Program Usulan' },
+        { key: 'nama_indikator', label: 'Indikator Pemicu' },
+        { key: 'z_score', label: 'Z-Score', align: 'right' },
+        { key: 'skor_kebutuhan', label: 'Skor', align: 'right' },
+        { key: 'tingkat_perhatian', label: 'Tingkat', type: 'badge' },
+        { key: 'unit_koordinasi_usulan', label: 'Koordinasi' },
       ],
       rows: sorted,
-      chart: {
-        labels: sorted.slice(0, 10).map((r) => r.nama_wilayah),
-        values: sorted.slice(0, 10).map((r) => Number(activeVal(r) || 0)),
-        unitLabel:
-          (SORT_OPTIONS_BY_QUESTION[qId] || []).find((o) => o.value === sortBy)?.label ||
-          'Nilai Indikator Wilayah',
-        unit: '',
-      },
     }
   }
 
-  if (qId === 'P3') {
+  // P9: Prioritas Wilayah (TOPSIS 36 Kelurahan dengan 4 skor sektor)
+  if (qId === 'P9') {
+    const base = (activeQuestion?.tabel || []).filter(matchesTerritory)
+    const sorted = [...base].sort((a, b) => Number(a.peringkat_topsis || 99) - Number(b.peringkat_topsis || 99))
     return {
       columns: [
-        { key: 'nama_wilayah', label: 'Kelurahan', align: 'left' },
-        { key: 'kecamatan', label: 'Kecamatan', align: 'left' },
-        { key: 'rasio_kemiskinan_tahun_sebelumnya_pct', label: 'Rasio 2024 (%)', align: 'right' },
-        { key: 'rasio_kemiskinan_aktual_pct', label: `Aktual ${selectedYear} (%)`, align: 'right' },
-        { key: 'estimasi_kemiskinan_pct', label: 'Estimasi Baseline (%)', align: 'right' },
-        { key: 'error_absolut_estimasi_pp', label: 'Error Absolut (pp)', align: 'right' },
-      ],
-      rows: sorted,
-      chart: activeQuestion?.chart,
-    }
-  }
-
-  if (qId === 'P4') {
-    return {
-      columns: [
-        { key: 'nama_wilayah', label: 'Kelurahan', align: 'left' },
-        { key: 'kecamatan', label: 'Kecamatan', align: 'left' },
-        { key: 'kode_cluster', label: 'Kelompok', align: 'left', type: 'badge' },
-        { key: 'jarak_centroid', label: 'Jarak Centroid', align: 'right' },
-        { key: 'sektor_dominan', label: 'Kebutuhan Dominan', align: 'left', type: 'badge' },
-        { key: 'status_profil', label: 'Status Profil', align: 'left', type: 'badge' },
-      ],
-      rows: sorted.map((r) => ({
-        ...r,
-        status_profil: r.perlu_tinjau_profil ? 'Perlu Ditinjau' : 'Normal',
-      })),
-      chart: {
-        labels: sorted.slice(0, 10).map((r) => `${r.nama_wilayah} (${r.kode_cluster})`),
-        values: sorted.slice(0, 10).map((r) => Number(r.jarak_centroid || 0)),
-        unitLabel: 'Jarak Terhadap Pusat Kelompok (Centroid)',
-        unit: 'Jarak',
-      },
-    }
-  }
-
-  if (qId === 'P5' || qId === 'P6') {
-    const scoreColMap = {
-      pendidikan_desc: 'skor_kebutuhan_pendidikan',
-      kesehatan_desc: 'skor_kebutuhan_kesehatan',
-      ekonomi_desc: 'skor_kebutuhan_ekonomi',
-      sosial_desc: 'skor_kebutuhan_sosial',
-      anc6_desc: 'skor_anc6',
-      multisektor_desc: 'skor_kebutuhan_multisektor',
-    }
-    const targetCol = scoreColMap[sortBy] || 'skor_kebutuhan_multisektor'
-    return {
-      columns: [
-        { key: 'nama_wilayah', label: 'Kelurahan', align: 'left' },
-        { key: 'kecamatan', label: 'Kecamatan', align: 'left' },
-        { key: 'kode_cluster', label: 'Klaster', align: 'left', type: 'badge' },
-        { key: 'sektor_dominan', label: 'Sektor Dominan', align: 'left', type: 'badge' },
-        { key: 'skor_kebutuhan_pendidikan', label: 'Pend.', align: 'right' },
-        { key: 'skor_kebutuhan_kesehatan', label: 'Kes.', align: 'right' },
-        { key: 'skor_kebutuhan_ekonomi', label: 'Ekon.', align: 'right' },
-        { key: 'skor_kebutuhan_sosial', label: 'Sos.', align: 'right' },
-        { key: 'skor_kebutuhan_multisektor', label: 'Multisektor', align: 'right' },
-      ],
-      rows: sorted,
-      chart: {
-        labels: sorted.slice(0, 10).map((r) => r.nama_wilayah),
-        values: sorted.slice(0, 10).map((r) => Number(r[targetCol] || 0)),
-        unitLabel:
-          (SORT_OPTIONS_BY_QUESTION[qId] || []).find((o) => o.value === sortBy)?.label ||
-          'Skor Kebutuhan Sektor',
-        unit: 'Skor',
-      },
-    }
-  }
-
-  if (qId === 'P8' || qId === 'P12') {
-    return {
-      columns: [
-        { key: 'peringkat_topsis', label: 'Rank (1–36)', align: 'right' },
-        { key: 'nama_wilayah', label: 'Kelurahan', align: 'left' },
-        { key: 'kecamatan', label: 'Kecamatan', align: 'left' },
-        { key: 'kode_cluster', label: 'Klaster', align: 'left', type: 'badge' },
-        { key: 'sektor_dominan', label: 'Sektor Dominan', align: 'left', type: 'badge' },
-        { key: 'nilai_preferensi', label: 'Preferensi TOPSIS', align: 'right' },
-        { key: 'skor_kebutuhan_multisektor', label: 'Multisektor', align: 'right' },
+        { key: 'peringkat_topsis', label: 'Rank', align: 'right' },
+        { key: 'nama_wilayah', label: 'Kelurahan' },
+        { key: 'kecamatan', label: 'Kecamatan' },
+        { key: 'sektor_dominan', label: 'Kebutuhan Dominan', type: 'badge' },
+        { key: 'pendidikan', label: 'Pendidikan', align: 'right' },
+        { key: 'kesehatan', label: 'Kesehatan', align: 'right' },
+        { key: 'ekonomi', label: 'Ekonomi', align: 'right' },
+        { key: 'sosial', label: 'Sosial', align: 'right' },
+        { key: 'nilai_preferensi', label: 'TOPSIS', align: 'right' },
         { key: 'jumlah_rekomendasi', label: 'Usulan', align: 'right' },
+        { key: 'status_peninjauan', label: 'Peninjauan', type: 'badge' },
       ],
       rows: sorted,
-      chart: {
-        labels: sorted.slice(0, 10).map((r) => `#${r.peringkat_topsis} ${r.nama_wilayah}`),
-        values: sorted.slice(0, 10).map((r) =>
-          qId === 'P8' || sortBy === 'topsis_rank'
-            ? Number(r.nilai_preferensi || 0)
-            : sortBy === 'rekom_desc'
-            ? Number(r.jumlah_rekomendasi || 0)
-            : Number(r.skor_kebutuhan_multisektor || 0)
-        ),
-        unitLabel: qId === 'P8' ? 'Nilai Preferensi TOPSIS' : 'Nilai Sesuai Layer Aktif',
-        unit: qId === 'P8' ? 'Preferensi' : '',
-      },
     }
   }
 
-  // P10 (Usulan Program per kelurahan)
+  // P10: Simulasi Fokus Kebijakan (TOPSIS Sensitivity)
+  if (qId === 'P10') {
+    const base = (activeQuestion?.tabel || []).filter(matchesTerritory)
+    const sorted = [...base].sort((a, b) => {
+      if (sortBy === 'delta_rank_desc') return Number(b.delta_rank || 0) - Number(a.delta_rank || 0)
+      if (sortBy === 'top10_freq') {
+        return Number(b.frekuensi_top_10 || 0) - Number(a.frekuensi_top_10 || 0) || Number(a.rank_setara || 99) - Number(b.rank_setara || 99)
+      }
+      return Number(a.rank_skenario || 99) - Number(b.rank_skenario || 99)
+    })
+
+    const rows = sorted.map((r) => ({
+      ...r,
+      delta_rank_label: r.delta_rank > 0 ? `+${r.delta_rank}` : String(r.delta_rank),
+      frekuensi_label: `${r.frekuensi_top_10}/5`,
+    }))
+
+    return {
+      columns: [
+        { key: 'nama_wilayah', label: 'Kelurahan' },
+        { key: 'kecamatan', label: 'Kecamatan' },
+        { key: 'rank_setara', label: 'Setara', align: 'right' },
+        { key: 'rank_skenario', label: 'Skenario Aktif', align: 'right' },
+        { key: 'delta_rank_label', label: 'ΔRank', align: 'right' },
+        { key: 'rank_pendidikan', label: 'Pend.', align: 'right' },
+        { key: 'rank_kesehatan', label: 'Kes.', align: 'right' },
+        { key: 'rank_ekonomi', label: 'Ekon.', align: 'right' },
+        { key: 'rank_sosial', label: 'Sos.', align: 'right' },
+        { key: 'rank_terbaik', label: 'Best', align: 'right' },
+        { key: 'rank_terburuk', label: 'Worst', align: 'right' },
+        { key: 'frekuensi_label', label: 'Top-10', type: 'badge' },
+      ],
+      rows,
+    }
+  }
+
+  // P11: Perkembangan Tahunan (Live ΔS = S_akhir - S_awal untuk Tahun Awal/Akhir/Sektor terpilih)
+  if (qId === 'P11') {
+    const matrix = activeQuestion?.secondary_chart?.temporal_matrix || {}
+    const startMap = matrix[String(temporalStartYear)] || {}
+    const endMap = matrix[String(temporalEndYear)] || {}
+
+    const combined = []
+    if (Object.keys(startMap).length && Object.keys(endMap).length) {
+      Object.entries(endMap).forEach(([kw, endR]) => {
+        const startR = startMap[kw]
+        if (!startR) return
+        if (!matchesTerritory(endR)) return
+        const sAwal = Number(startR[temporalSector] ?? 0)
+        const sAkhir = Number(endR[temporalSector] ?? 0)
+        const deltaS = Number((sAkhir - sAwal).toFixed(4))
+        const deltaR = Number(startR.peringkat_topsis) - Number(endR.peringkat_topsis)
+        const deltaRek = Number(endR.jumlah_rekomendasi) - Number(startR.jumlah_rekomendasi)
+        combined.push({
+          kode_wilayah: kw,
+          nama_wilayah: endR.nama_wilayah,
+          kecamatan: endR.kecamatan,
+          skor_awal: sAwal,
+          skor_akhir: sAkhir,
+          delta_skor: deltaS,
+          delta_skor_label: deltaS > 0 ? `+${deltaS.toFixed(4)}` : deltaS.toFixed(4),
+          cluster_transisi: `${startR.kode_cluster} → ${endR.kode_cluster}`,
+          cluster_berubah: startR.kode_cluster !== endR.kode_cluster ? 0 : 1,
+          rank_awal: startR.peringkat_topsis,
+          rank_akhir: endR.peringkat_topsis,
+          delta_rank: deltaR,
+          delta_rank_label: deltaR > 0 ? `+${deltaR}` : String(deltaR),
+          rekom_transisi: `${startR.jumlah_rekomendasi} → ${endR.jumlah_rekomendasi}`,
+          delta_rekom: deltaRek,
+        })
+      })
+    } else {
+      ;(activeQuestion?.tabel || []).filter(matchesTerritory).forEach((r) => {
+        combined.push({
+          ...r,
+          delta_skor_label: Number(r.delta_skor) > 0 ? `+${Number(r.delta_skor).toFixed(4)}` : Number(r.delta_skor).toFixed(4),
+          delta_rank_label: Number(r.delta_rank) > 0 ? `+${r.delta_rank}` : String(r.delta_rank),
+          cluster_berubah: String(r.cluster_transisi || '').split('→')[0]?.trim() !== String(r.cluster_transisi || '').split('→')[1]?.trim() ? 0 : 1,
+          rekom_transisi: `${r.rekom_awal ?? '-'} → ${r.rekom_akhir ?? '-'}`,
+        })
+      })
+    }
+
+    const sorted = [...combined].sort((a, b) => {
+      if (sortBy === 'delta_asc') return Number(a.delta_skor) - Number(b.delta_skor)
+      if (sortBy === 'rank_up') return Number(b.delta_rank) - Number(a.delta_rank)
+      if (sortBy === 'rank_down') return Number(a.delta_rank) - Number(b.delta_rank)
+      if (sortBy === 'cluster_change') return a.cluster_berubah - b.cluster_berubah || Math.abs(b.delta_skor) - Math.abs(a.delta_skor)
+      if (sortBy === 'rekom_delta_desc') return Number(b.delta_rekom || 0) - Number(a.delta_rekom || 0)
+      return Number(b.delta_skor) - Number(a.delta_skor)
+    })
+
+    return {
+      columns: [
+        { key: 'nama_wilayah', label: 'Kelurahan' },
+        { key: 'kecamatan', label: 'Kecamatan' },
+        { key: 'skor_awal', label: `Skor ${temporalStartYear}`, align: 'right' },
+        { key: 'skor_akhir', label: `Skor ${temporalEndYear}`, align: 'right' },
+        { key: 'delta_skor_label', label: 'Perubahan (ΔS)', align: 'right' },
+        { key: 'cluster_transisi', label: 'Cluster' },
+        { key: 'rank_awal', label: `Rank ${temporalStartYear}`, align: 'right' },
+        { key: 'rank_akhir', label: `Rank ${temporalEndYear}`, align: 'right' },
+        { key: 'delta_rank_label', label: 'ΔRank', align: 'right' },
+        { key: 'rekom_transisi', label: 'Usulan' },
+      ],
+      rows: sorted,
+    }
+  }
+
+  // P12: Sebaran Geografis (Daftar kelurahan terurut sesuai layer aktif peta)
+  const baseP12 = kelurahanDetail.filter(matchesTerritory)
+  const sortedP12 = [...baseP12].sort((a, b) => {
+    if (sortBy === 'topsis_rank') return Number(a.peringkat_topsis || 99) - Number(b.peringkat_topsis || 99)
+    if (sortBy === 'penduduk_desc') return Number(b.penduduk_kandidat || 0) - Number(a.penduduk_kandidat || 0)
+    if (sortBy === 'kemiskinan_desc') return Number(b.rasio_kemiskinan_aktual_pct ?? -1) - Number(a.rasio_kemiskinan_aktual_pct ?? -1)
+    if (sortBy === 'estimasi_desc') return Number(b.estimasi_kemiskinan_pct ?? -1) - Number(a.estimasi_kemiskinan_pct ?? -1)
+    if (sortBy === 'cluster_group') return String(a.kode_cluster).localeCompare(String(b.kode_cluster)) || Number(a.peringkat_topsis || 99) - Number(b.peringkat_topsis || 99)
+    if (sortBy === 'pendidikan_desc') return Number(b.skor_kebutuhan_pendidikan || 0) - Number(a.skor_kebutuhan_pendidikan || 0)
+    if (sortBy === 'kesehatan_desc') return Number(b.skor_kebutuhan_kesehatan || 0) - Number(a.skor_kebutuhan_kesehatan || 0)
+    if (sortBy === 'ekonomi_desc') return Number(b.skor_kebutuhan_ekonomi || 0) - Number(a.skor_kebutuhan_ekonomi || 0)
+    if (sortBy === 'sosial_desc') return Number(b.skor_kebutuhan_sosial || 0) - Number(a.skor_kebutuhan_sosial || 0)
+    if (sortBy === 'rekom_desc') return Number(b.jumlah_rekomendasi || 0) - Number(a.jumlah_rekomendasi || 0)
+    if (sortBy === 'flag_tinjau') {
+      return (a.perlu_tinjau_profil ? 0 : 1) - (b.perlu_tinjau_profil ? 0 : 1) || Number(a.peringkat_topsis || 99) - Number(b.peringkat_topsis || 99)
+    }
+    return Number(b.skor_kebutuhan_multisektor || 0) - Number(a.skor_kebutuhan_multisektor || 0)
+  })
+
   return {
     columns: [
-      { key: 'nama_wilayah', label: 'Kelurahan', align: 'left' },
-      { key: 'kecamatan', label: 'Kecamatan', align: 'left' },
-      { key: 'jumlah_rekomendasi', label: 'Jumlah Rekomendasi', align: 'right' },
-      { key: 'jumlah_sektor_rekomendasi', label: 'Jml Sektor', align: 'right' },
-      { key: 'skor_rekomendasi_maksimum', label: 'Skor Pemicu Maks', align: 'right' },
-      { key: 'sektor_dominan', label: 'Sektor Dominan', align: 'left', type: 'badge' },
-      { key: 'peringkat_topsis', label: 'Prioritas TOPSIS', align: 'right' },
+      { key: 'nama_wilayah', label: 'Kelurahan' },
+      { key: 'kecamatan', label: 'Kecamatan' },
+      { key: 'kode_cluster', label: 'Cluster', type: 'badge' },
+      { key: 'skor_kebutuhan_multisektor', label: 'Multisektor', align: 'right' },
+      { key: 'peringkat_topsis', label: 'Rank', align: 'right' },
+      { key: 'jumlah_rekomendasi', label: 'Usulan', align: 'right' },
+      { key: 'penduduk_kandidat', label: 'Penduduk', align: 'right' },
     ],
-    rows: sorted,
-    chart: {
-      labels: sorted.slice(0, 10).map((r) => r.nama_wilayah),
-      values: sorted.slice(0, 10).map((r) => Number(r.jumlah_rekomendasi || 0)),
-      unitLabel: 'Jumlah Usulan Rekomendasi Program per Kelurahan',
-      unit: 'Usulan',
-    },
+    rows: sortedP12,
   }
 }

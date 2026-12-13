@@ -310,7 +310,7 @@ DATASETS = {
     },
 }
 
-AVAILABLE_YEARS = [2026, 2025, 2024, 2023]
+AVAILABLE_YEARS = [2028, 2027, 2026, 2025, 2024, 2023]
 
 CATEGORY_NAMES = [
     "Pendidikan",
@@ -729,3 +729,121 @@ class DataTableExportAPIView(
         )
 
         return response
+
+
+class DataTableDeleteAPIView(
+    DataTablePermissionMixin,
+    APIView,
+):
+    """Hapus baris tertentu (row_id) atau seluruh data tahun tertentu pada tabel dataset."""
+
+    def _can_delete(self, user):
+        if not user or not user.is_authenticated:
+            return False
+        if user.is_superuser:
+            return True
+        return user.groups.filter(name__in=["Admin", "Operator"]).exists()
+
+    def post(self, request):
+        if not self._can_delete(request.user):
+            return Response(
+                {"detail": "Hanya Admin atau Operator yang dapat menghapus data tabel."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        dataset_key = (request.data.get("dataset") or "").strip()
+        if not dataset_key or dataset_key not in DATASETS:
+            return Response(
+                {"detail": "Dataset tidak valid atau tidak ditemukan."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        dataset = DATASETS[dataset_key]
+        table_name = dataset["table"]
+        row_id = request.data.get("row_id")
+        tahun = request.data.get("tahun")
+        scope = (request.data.get("scope") or "").strip()
+
+        if scope == "dataset":
+            with connection.cursor() as cursor:
+                cursor.execute(f'DELETE FROM public."{table_name}"')
+                deleted = cursor.rowcount
+            from django.core.cache import cache
+            cache.clear()
+            record_activity(
+                request,
+                "menghapus seluruh data pada dataset",
+                f"{dataset['label']} ({deleted} baris)",
+                "Data Tabel",
+            )
+            return Response({
+                "success": True,
+                "deleted_count": deleted,
+                "message": f"Seluruh {deleted} baris data pada {dataset['label']} berhasil dihapus.",
+            })
+
+        if row_id is not None and str(row_id).strip() != "":
+            try:
+                row_id_int = int(row_id)
+            except (TypeError, ValueError):
+                return Response(
+                    {"detail": "ID baris harus berupa angka."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    f'DELETE FROM public."{table_name}" WHERE id = %s',
+                    [row_id_int],
+                )
+                deleted = cursor.rowcount
+            if deleted == 0:
+                return Response(
+                    {"detail": "Data baris tidak ditemukan atau sudah terhapus."},
+                    status=status.HTTP_404_NOT_FOUND,
+                )
+            from django.core.cache import cache
+            cache.clear()
+            record_activity(
+                request,
+                "menghapus data tabel sektoral",
+                f"{dataset['label']} (ID #{row_id_int})",
+                "Data Tabel",
+            )
+            return Response({
+                "success": True,
+                "deleted_count": deleted,
+                "message": f"1 baris data pada {dataset['label']} berhasil dihapus.",
+            })
+
+        if dataset.get("has_year") and tahun is not None and str(tahun).strip() != "":
+            try:
+                tahun_int = int(tahun)
+            except (TypeError, ValueError):
+                return Response(
+                    {"detail": "Parameter tahun tidak valid."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    f'DELETE FROM public."{table_name}" WHERE tahun = %s',
+                    [tahun_int],
+                )
+                deleted = cursor.rowcount
+            from django.core.cache import cache
+            cache.clear()
+            record_activity(
+                request,
+                "menghapus data tabel per tahun",
+                f"{dataset['label']} Tahun {tahun_int} ({deleted} baris)",
+                "Data Tabel",
+            )
+            return Response({
+                "success": True,
+                "deleted_count": deleted,
+                "message": f"{deleted} baris data {dataset['label']} tahun {tahun_int} berhasil dihapus.",
+            })
+
+        return Response(
+            {"detail": "Sertakan 'row_id' atau 'tahun' untuk menghapus data."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )

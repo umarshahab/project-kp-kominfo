@@ -1,6 +1,7 @@
 import csv
 import io
 import logging
+import re
 from decimal import Decimal, InvalidOperation
 
 from django.core.cache import cache
@@ -539,7 +540,110 @@ def _compute_derived_fields(dataset_key, record):
     return record
 
 
-def _normalize_and_validate_row(dataset_key, raw_row, valid_wilayah_codes):
+LABEL_TO_FIELD = {
+    str(label).strip().lower(): field_key
+    for field_key, label in FIELD_LABELS.items()
+}
+
+
+def _norm_wilayah_name(raw_name):
+    text = re.sub(r"\s+", " ", str(raw_name or "").strip().upper())
+    for prefix in ("KELURAHAN ", "KEL. ", "KECAMATAN ", "KEC. ", "DESA "):
+        if text.startswith(prefix):
+            text = text[len(prefix):].strip()
+    return text
+
+
+def _build_wilayah_lookup():
+    by_level_name = {}
+    by_name = {}
+    for w in Wilayah.objects.values("kode_wilayah", "nama_wilayah", "tingkat_wilayah"):
+        kode = str(w["kode_wilayah"]).strip()
+        lvl = str(w["tingkat_wilayah"] or "").strip().upper()
+        norm = _norm_wilayah_name(w["nama_wilayah"])
+        if not norm:
+            continue
+        by_level_name[(lvl, norm)] = kode
+        by_name.setdefault(norm, []).append((lvl, kode))
+        if norm.startswith("KOTA "):
+            short = norm[5:].strip()
+            by_level_name[(lvl, short)] = kode
+            by_name.setdefault(short, []).append((lvl, kode))
+    return {"by_level_name": by_level_name, "by_name": by_name}
+
+
+def _resolve_kode_wilayah(row_lower, valid_wilayah_codes, wilayah_lookup, default_level="KELURAHAN", used_codes=None):
+    for key in ("kode_wilayah", "kode", "id_wilayah", "kode_kelurahan", "kode_kecamatan", "kode_desa"):
+        raw = row_lower.get(key)
+        if raw is not None and str(raw).strip() != "":
+            code = str(raw).strip()
+            if code.endswith(".0"):
+                code = code[:-2]
+            if code in valid_wilayah_codes:
+                return code
+            if key == "kode_wilayah":
+                return None
+
+    if callable(wilayah_lookup):
+        wilayah_lookup = wilayah_lookup()
+    if not wilayah_lookup:
+        return None
+
+    by_level = wilayah_lookup["by_level_name"]
+    by_name = wilayah_lookup["by_name"]
+    row_level = str(
+        row_lower.get("tingkat_wilayah")
+        or row_lower.get("tingkat")
+        or row_lower.get("level")
+        or ""
+    ).strip().upper()
+
+    for col_name, hint_level in (
+        ("nama_wilayah", row_level),
+        ("wilayah", row_level),
+        ("kelurahan", "KELURAHAN"),
+        ("nama_kelurahan", "KELURAHAN"),
+        ("desa", "KELURAHAN"),
+        ("kecamatan", "KECAMATAN"),
+        ("nama_kecamatan", "KECAMATAN"),
+        ("kota", "KOTA"),
+        ("daerah", row_level),
+    ):
+        raw_name = row_lower.get(col_name)
+        if raw_name is None or str(raw_name).strip() == "":
+            continue
+        norm = _norm_wilayah_name(raw_name)
+        if not norm:
+            continue
+        if hint_level and (hint_level, norm) in by_level:
+            return by_level[(hint_level, norm)]
+        candidates = by_name.get(norm) or []
+        if len(candidates) == 1:
+            return candidates[0][1]
+        if len(candidates) > 1:
+            if used_codes is not None:
+                unused = [c for c in candidates if c[1] not in used_codes]
+                if len(unused) == 1:
+                    return unused[0][1]
+                if unused:
+                    for lvl, kode in unused:
+                        if lvl == default_level:
+                            return kode
+                    return unused[0][1]
+            for lvl, kode in candidates:
+                if lvl == default_level:
+                    return kode
+            return candidates[0][1]
+    return None
+
+
+def _normalize_and_validate_row(
+    dataset_key,
+    raw_row,
+    valid_wilayah_codes,
+    wilayah_lookup=None,
+    used_codes=None,
+):
     dataset = DATASETS[dataset_key]
     spec = DATASET_INPUT_SPECS[dataset_key]
 
@@ -560,15 +664,35 @@ def _normalize_and_validate_row(dataset_key, raw_row, valid_wilayah_codes):
         allowed_cols = ["kode_wilayah", *dataset["fields"]]
 
     cleaned = {}
-    row_lower = {
-        str(k).strip().lower(): v
-        for k, v in raw_row.items()
-        if k is not None
-    }
+    row_lower = {}
+    for k, v in raw_row.items():
+        if k is None:
+            continue
+        key_l = str(k).strip().lower()
+        row_lower[key_l] = v
+        mapped = LABEL_TO_FIELD.get(key_l)
+        if mapped and mapped not in row_lower:
+            row_lower[mapped] = v
+
+    resolved_kode = _resolve_kode_wilayah(
+        row_lower,
+        valid_wilayah_codes,
+        wilayah_lookup,
+        default_level=spec.get("default_wilayah_level", "KELURAHAN"),
+        used_codes=used_codes,
+    )
+    if resolved_kode:
+        row_lower["kode_wilayah"] = resolved_kode
+        if used_codes is not None:
+            used_codes.add(resolved_kode)
 
     for field in spec["required_fields"]:
         val = row_lower.get(field)
         if val is None or str(val).strip() == "":
+            if field == "kode_wilayah":
+                raise ValueError(
+                    "Kolom 'kode_wilayah' kosong dan nama wilayah tidak dikenali di master wilayah."
+                )
             raise ValueError(f"Kolom wajib '{field}' kosong.")
 
     text_fields = set(spec["text_fields"])
@@ -723,7 +847,14 @@ def _sync_downstream_pipeline():
 
 
 def _detect_dataset_key(headers, category_hint=""):
-    header_set = {str(h).strip().lower() for h in headers if h}
+    header_set = set()
+    for h in headers:
+        if not h:
+            continue
+        hl = str(h).strip().lower()
+        header_set.add(hl)
+        if hl in LABEL_TO_FIELD:
+            header_set.add(LABEL_TO_FIELD[hl])
     best_key = None
     best_score = -1
 
@@ -861,6 +992,23 @@ class DatasetUploadAPIView(APIView):
 
         category_hint = (request.data.get("category") or "").strip()
         requested_dataset = (request.data.get("dataset") or "").strip()
+        raw_tahun = (request.data.get("tahun") or "").strip()
+        target_year = None
+        if raw_tahun:
+            try:
+                parsed_year = int(raw_tahun)
+                if 2000 <= parsed_year <= 2100:
+                    target_year = parsed_year
+                else:
+                    return Response(
+                        {"detail": "Tahun data harus berada antara 2000 hingga 2100."},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+            except ValueError:
+                return Response(
+                    {"detail": "Parameter tahun tidak valid."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
 
         try:
             headers, raw_rows, file_type = _parse_uploaded_file(uploaded_file)
@@ -895,20 +1043,49 @@ class DatasetUploadAPIView(APIView):
 
         dataset_config = DATASETS[dataset_key]
         expected_cols = {"kode_wilayah", *dataset_config["fields"]}
-        header_lower = {h.lower() for h in headers}
+        header_lower = set()
+        for h in headers:
+            hl = h.lower()
+            header_lower.add(hl)
+            if hl in LABEL_TO_FIELD:
+                header_lower.add(LABEL_TO_FIELD[hl])
+        if any(
+            alias in header_lower
+            for alias in ("nama_wilayah", "wilayah", "kelurahan", "kecamatan", "desa", "kode")
+        ):
+            header_lower.add("kode_wilayah")
         matched_columns = len(header_lower & expected_cols)
         total_columns = len(expected_cols)
 
         valid_wilayah_codes = set(
             Wilayah.objects.values_list("kode_wilayah", flat=True)
         )
+        _lookup_cache = {}
+
+        def _lazy_wilayah_lookup():
+            if "data" not in _lookup_cache:
+                _lookup_cache["data"] = _build_wilayah_lookup()
+            return _lookup_cache["data"]
+
+        used_codes = set()
 
         parsed_rows = []
         rejected_details = []
         for idx, raw_row in enumerate(raw_rows, start=2):
+            row_input = (
+                {**raw_row, "tahun": target_year}
+                if (target_year is not None and dataset_config.get("has_year"))
+                else raw_row
+            )
             try:
                 parsed_rows.append(
-                    _normalize_and_validate_row(dataset_key, raw_row, valid_wilayah_codes)
+                    _normalize_and_validate_row(
+                        dataset_key,
+                        row_input,
+                        valid_wilayah_codes,
+                        wilayah_lookup=_lazy_wilayah_lookup,
+                        used_codes=used_codes,
+                    )
                 )
             except ValueError as exc:
                 rejected_details.append({

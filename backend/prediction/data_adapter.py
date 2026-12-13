@@ -114,18 +114,49 @@ def get_data_indikator_kelurahan(tahun=None):
             (pend.pengeluaran_bulan::float / NULLIF(pend.pendapatan_bulan, 0)) * 100.0
                 AS ekonomi__rasio_pengeluaran_pendapatan_pct,
 
-            (alt.total_terlantar::float / NULLIF(pjk.jumlah, 0)) * 1000.0
+            (alt.total_terlantar::float / NULLIF(
+                CASE
+                    WHEN target.yr = 2025 THEN COALESCE(NULLIF(pp26.jumlah_202302, 0), pjk.jumlah)
+                    ELSE pjk.jumlah
+                END, 0
+            )) * 1000.0
                 AS sosial__total_terlantar_per_1000_penduduk,
             (alt.total_terlayani::float / NULLIF(alt.total_terlantar, 0)) * 100.0
                 AS sosial__cakupan_layanan_terlantar_pct,
-            (dis.grand_total::float / NULLIF(pjk.jumlah, 0)) * 1000.0
+            (dis.grand_total::float / NULLIF(
+                CASE
+                    WHEN target.yr = 2025 THEN COALESCE(NULLIF(pp26.jumlah_202302, 0), pjk.jumlah)
+                    ELSE pjk.jumlah
+                END, 0
+            )) * 1000.0
                 AS sosial__disabilitas_tercatat_per_1000_penduduk,
-            (sks.jumlah_pekerja_sosial::float / NULLIF(pjk.jumlah, 0)) * 10000.0
+            (sks.jumlah_pekerja_sosial::float / NULLIF(
+                CASE
+                    WHEN target.yr = 2025 THEN COALESCE(NULLIF(pp26.jumlah_202302, 0), pjk.jumlah)
+                    ELSE pjk.jumlah
+                END, 0
+            )) * 10000.0
                 AS sosial__pekerja_sosial_per_10000_penduduk,
 
             CASE
-                WHEN bcurr.kemiskinan IS NOT NULL AND pjk.jumlah > 0
-                THEN (bcurr.kemiskinan::float / pjk.jumlah::float) * 100.0
+                WHEN target.yr = 2025 THEN COALESCE(NULLIF(pp26.jumlah_202302, 0), pjk.jumlah)
+                ELSE pjk.jumlah
+            END::float AS penduduk_kandidat,
+            bcurr.kemiskinan::float AS kemiskinan_jiwa,
+
+            CASE
+                WHEN target.yr < 2026 AND bcurr.kemiskinan IS NOT NULL AND (
+                    CASE
+                        WHEN target.yr = 2025 THEN COALESCE(NULLIF(pp26.jumlah_202302, 0), pjk.jumlah)
+                        ELSE pjk.jumlah
+                    END
+                ) > 0
+                THEN (bcurr.kemiskinan::float / (
+                    CASE
+                        WHEN target.yr = 2025 THEN COALESCE(NULLIF(pp26.jumlah_202302, 0), pjk.jumlah)
+                        ELSE pjk.jumlah
+                    END
+                )::float) * 100.0
                 ELSE NULL
             END AS rasio_kemiskinan_aktual_pct,
 
@@ -162,6 +193,8 @@ def get_data_indikator_kelurahan(tahun=None):
             ON sks.kode_wilayah = w.kode_wilayah AND sks.tahun = target.yr
         LEFT JOIN penduduk_jenis_kelamin pjk
             ON pjk.kode_wilayah = w.kode_wilayah AND pjk.tahun = target.yr
+        LEFT JOIN pertumbuhan_penduduk pp26
+            ON pp26.kode_wilayah = w.kode_wilayah AND pp26.tahun = 2026 AND target.yr = 2025
         LEFT JOIN bantuan_sosial bcurr
             ON bcurr.kode_wilayah = w.kode_wilayah AND bcurr.tahun = target.yr
         LEFT JOIN bantuan_sosial bprev

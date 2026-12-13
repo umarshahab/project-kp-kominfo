@@ -10,6 +10,7 @@ export function FileDropzone({ onUpload, isUploading, categories = [], schemas =
   const [selectedFile, setSelectedFile] = useState(null)
   const [selectedCategory, setSelectedCategory] = useState(categories[0]?.name || 'Kependudukan')
   const [selectedDataset, setSelectedDataset] = useState('')
+  const [selectedYear, setSelectedYear] = useState('2026')
   const [errorMsg, setErrorMsg] = useState('')
   const [uploadPercent, setUploadPercent] = useState(0)
 
@@ -49,6 +50,7 @@ export function FileDropzone({ onUpload, isUploading, categories = [], schemas =
     const formData = new FormData()
     formData.append('file', selectedFile)
     formData.append('category', selectedCategory)
+    formData.append('tahun', selectedYear)
     if (selectedDataset) {
       formData.append('dataset', selectedDataset)
     }
@@ -122,7 +124,7 @@ export function FileDropzone({ onUpload, isUploading, categories = [], schemas =
             ))}
           </select>
 
-          {schemas.length > 0 && (
+            {schemas.length > 0 && (
             <select
               aria-label="Target Tabel Dataset"
               value={selectedDataset}
@@ -138,6 +140,24 @@ export function FileDropzone({ onUpload, isUploading, categories = [], schemas =
               ))}
             </select>
           )}
+
+          <label htmlFor="upload-year-select" className="text-xs font-semibold text-gray-700 whitespace-nowrap">
+            Tahun:
+          </label>
+          <select
+            id="upload-year-select"
+            aria-label="Tahun Data"
+            value={selectedYear}
+            onChange={(e) => setSelectedYear(e.target.value)}
+            disabled={isUploading}
+            className="px-2.5 py-1.5 bg-slate-50 border border-gray-200 rounded-lg text-xs font-medium text-gray-800 focus:outline-none focus:ring-2 focus:ring-primary/20"
+          >
+            {['2023', '2024', '2025', '2026', '2027', '2028'].map((yr) => (
+              <option key={yr} value={yr}>
+                {yr}
+              </option>
+            ))}
+          </select>
 
           {schemas.length > 0 && (
             <Button
@@ -186,7 +206,7 @@ export function FileDropzone({ onUpload, isUploading, categories = [], schemas =
                 </button>
               </div>
               <p className="text-[11px] text-gray-500 mt-0.5">
-                Ukuran: {formatFileSize(selectedFile.size)} • Siap diproses untuk sektor {selectedCategory}
+                Ukuran: {formatFileSize(selectedFile.size)} • Siap diproses untuk sektor {selectedCategory} • Tahun {selectedYear}
               </p>
             </div>
             <div className="inline-flex items-center gap-1.5 text-xs text-emerald-700 bg-emerald-100/70 px-2.5 py-1 rounded-full font-medium">

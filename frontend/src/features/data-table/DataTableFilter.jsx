@@ -1,6 +1,6 @@
 
 import React from 'react'
-import { Search, X, RotateCcw, Filter } from 'lucide-react'
+import { Search, X, RotateCcw, Filter, Trash2 } from 'lucide-react'
 
 export function DataTableFilter({
   searchQuery = '',
@@ -12,10 +12,14 @@ export function DataTableFilter({
   datasetOptions = [],
   selectedYear = '2026',
   onYearChange,
+  yearOptions = ['2028', '2027', '2026', '2025', '2024', '2023'],
   hasYear = false,
   pageSize = 10,
   onPageSizeChange,
   onReset,
+  canDelete = false,
+  hasRecords = false,
+  onDeleteDataset,
   categoryOptions = [
     'Semua Kategori',
     'Pendidikan',
@@ -39,16 +43,30 @@ export function DataTableFilter({
           <span>Filter & Parameter Data</span>
         </div>
 
-        {hasFilter && (
-          <button
-            type="button"
-            onClick={onReset}
-            className="inline-flex items-center gap-1 text-2xs text-gray-500 hover:text-primary transition-colors font-medium cursor-pointer"
-          >
-            <RotateCcw className="w-3 h-3" />
-            <span>Reset Filter</span>
-          </button>
-        )}
+        <div className="flex items-center gap-2">
+          {canDelete && selectedCategory !== 'Semua Kategori' && selectedDataset && hasRecords && (
+            <button
+              type="button"
+              onClick={onDeleteDataset}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-2xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 hover:bg-rose-100 transition-colors cursor-pointer"
+              title="Hapus data pada dataset terpilih"
+            >
+              <Trash2 className="w-3 h-3" />
+              <span>Hapus Data</span>
+            </button>
+          )}
+
+          {hasFilter && (
+            <button
+              type="button"
+              onClick={onReset}
+              className="inline-flex items-center gap-1 text-2xs text-gray-500 hover:text-primary transition-colors font-medium cursor-pointer"
+            >
+              <RotateCcw className="w-3 h-3" />
+              <span>Reset Filter</span>
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
@@ -153,8 +171,8 @@ export function DataTableFilter({
               onChange={(e) => onYearChange(e.target.value)}
               className="w-full px-2 py-2 text-xs text-gray-800 bg-white border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
             >
-              {['2026', '2025', '2024', '2023'].map((year) => (
-                <option key={year} value={year}>
+              {yearOptions.map((year) => (
+                <option key={year} value={String(year)}>
                   {year}
                 </option>
               ))}

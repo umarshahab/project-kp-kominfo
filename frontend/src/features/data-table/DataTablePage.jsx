@@ -1,18 +1,22 @@
 
 import React, { useState, useMemo } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   Download,
   Table as TableIcon,
   MapPin,
   Eye,
   RefreshCw,
+  Trash2,
+  AlertTriangle,
 } from 'lucide-react'
 
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { DataTable } from '@/components/ui/DataTable'
+import { Modal } from '@/components/ui/Modal'
 import { Pagination } from '@/components/ui/Pagination'
+import { useAuthStore } from '@/store/useAuthStore'
 import { useUIStore } from '@/store/useUIStore'
 import { dataTableApi } from '@/api/dataTable'
 import { cn } from '@/utils/cn'
@@ -22,7 +26,10 @@ import { DataTableFilter } from './DataTableFilter'
 import { DistrictDetailModal } from './DistrictDetailModal'
 
 export function DataTablePage() {
+  const queryClient = useQueryClient()
+  const { user } = useAuthStore()
   const { addToast } = useUIStore()
+  const canDelete = user?.role === 'admin' || user?.role === 'operator'
 
   // =====================================================
   // FILTER STATES
@@ -44,6 +51,9 @@ export function DataTablePage() {
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [isExporting, setIsExporting] = useState(false)
   const [isRefreshing, setIsRefreshing] = useState(false)
+  const [deleteTarget, setDeleteTarget] = useState(null)
+  const [deleteStep, setDeleteStep] = useState(1)
+  const [deleteConfirmChecked, setDeleteConfirmChecked] = useState(false)
 
   // =====================================================
   // FETCH DATASET OPTIONS
@@ -251,6 +261,68 @@ export function DataTablePage() {
     setIsModalOpen(true)
   }
 
+  const deleteMutation = useMutation({
+    mutationFn: (payload) => dataTableApi.deleteData(payload),
+    onSuccess: (res) => {
+      ;[
+        'dataTable',
+        'dataTableDatasets',
+        'analysisOverview',
+        'insights',
+        'recommendations',
+        'dashboard-summary',
+        'dashboard-trend',
+        'dashboard-correlation',
+        'dashboard-top-insight',
+        'dashboard-recommendations',
+        'dashboard-map',
+      ].forEach((k) => queryClient.invalidateQueries({ queryKey: [k] }))
+      setDeleteTarget(null)
+      setDeleteStep(1)
+      setDeleteConfirmChecked(false)
+      addToast({
+        type: 'success',
+        title: 'Data Berhasil Dihapus',
+        message: res?.message || 'Data telah dihapus dari database.',
+      })
+    },
+    onError: (err) => {
+      addToast({
+        type: 'danger',
+        title: 'Gagal Menghapus Data',
+        message: err?.response?.data?.detail || 'Terjadi kesalahan saat menghapus data.',
+      })
+    },
+  })
+
+  const openDeleteDialog = (target) => {
+    setDeleteTarget(target)
+    setDeleteStep(1)
+    setDeleteConfirmChecked(false)
+  }
+
+  const closeDeleteDialog = () => {
+    if (deleteMutation.isPending) return
+    setDeleteTarget(null)
+    setDeleteStep(1)
+    setDeleteConfirmChecked(false)
+  }
+
+  const executeFinalDelete = () => {
+    if (!deleteTarget || !deleteConfirmChecked) return
+    if (deleteTarget.mode === 'row') {
+      deleteMutation.mutate({
+        dataset: selectedDataset,
+        row_id: deleteTarget.row.id,
+      })
+    } else if (deleteTarget.mode === 'dataset') {
+      deleteMutation.mutate({
+        dataset: selectedDataset,
+        scope: 'dataset',
+      })
+    }
+  }
+
   // =====================================================
   // KPI FROM API
   // =====================================================
@@ -337,21 +409,38 @@ export function DataTablePage() {
     {
       key: 'aksi',
       label: 'Aksi',
-      className: 'text-center w-24',
+      className: canDelete ? 'text-center w-40' : 'text-center w-24',
 
       render: (_, row) => (
-        <Button
-          variant="secondary"
-          size="xs"
-          leftIcon={Eye}
-          onClick={(e) => {
-            e.stopPropagation()
-            handleViewDetail(row)
-          }}
-          className="text-2xs px-2 py-1"
-        >
-          Detail
-        </Button>
+        <div className="inline-flex items-center justify-center gap-1.5">
+          <Button
+            variant="secondary"
+            size="xs"
+            leftIcon={Eye}
+            onClick={(e) => {
+              e.stopPropagation()
+              handleViewDetail(row)
+            }}
+            className="text-2xs px-2 py-1"
+          >
+            Detail
+          </Button>
+          {canDelete && row?.id && (
+            <Button
+              variant="danger"
+              size="xs"
+              leftIcon={Trash2}
+              onClick={(e) => {
+                e.stopPropagation()
+                openDeleteDialog({ mode: 'row', row })
+              }}
+              className="text-2xs px-2 py-1"
+              title="Hapus baris ini"
+            >
+              Hapus
+            </Button>
+          )}
+        </div>
       ),
     },
   ]
@@ -453,6 +542,11 @@ export function DataTablePage() {
           setSelectedYear(year)
           setCurrentPage(1)
         }}
+        yearOptions={
+          datasetsQuery.data?.available_years?.length
+            ? datasetsQuery.data.available_years.map((y) => String(y))
+            : ['2028', '2027', '2026', '2025', '2024', '2023']
+        }
         hasYear={hasYear}
         pageSize={pageSize}
         onPageSizeChange={(size) => {
@@ -460,6 +554,14 @@ export function DataTablePage() {
           setCurrentPage(1)
         }}
         onReset={handleResetFilters}
+        canDelete={canDelete}
+        hasRecords={rawResults.length > 0}
+        onDeleteDataset={() =>
+          openDeleteDialog({
+            mode: 'dataset',
+            count: aggregates.totalRecords,
+          })
+        }
       />
 
       {/* TABLE */}
@@ -510,6 +612,117 @@ export function DataTablePage() {
         columns={serverColumns}
         datasetLabel={selectedDatasetLabel}
       />
+
+      {/* MODAL KONFIRMASI HAPUS DATA 2 LANGKAH */}
+      <Modal
+        isOpen={Boolean(deleteTarget)}
+        onClose={closeDeleteDialog}
+        title={
+          deleteStep === 1
+            ? 'Konfirmasi Hapus Data (Langkah 1/2)'
+            : 'Verifikasi Akhir Hapus Permanen (Langkah 2/2)'
+        }
+        maxWidth="max-w-md"
+      >
+        {deleteTarget && (
+          <div className="space-y-4">
+            <div
+              className={cn(
+                'p-3.5 rounded-xl border flex items-start gap-3',
+                deleteStep === 1
+                  ? 'bg-amber-50 border-amber-200 text-amber-900'
+                  : 'bg-rose-50 border-rose-200 text-rose-900'
+              )}
+            >
+              <AlertTriangle
+                className={cn(
+                  'w-5 h-5 shrink-0 mt-0.5',
+                  deleteStep === 1 ? 'text-amber-600' : 'text-rose-600'
+                )}
+              />
+              <div className="text-xs space-y-1">
+                {deleteStep === 1 ? (
+                  <>
+                    <p className="font-bold">
+                      Langkah 1: Periksa Data yang Akan Dihapus
+                    </p>
+                    <p className="leading-relaxed">
+                      {deleteTarget.mode === 'row'
+                        ? `Anda memilih untuk menghapus 1 baris data (${
+                            deleteTarget.row.nama_wilayah ||
+                            deleteTarget.row.nama_satuan_pendidikan ||
+                            `ID #${deleteTarget.row.id}`
+                          }) pada tabel ${selectedDatasetLabel}${
+                            deleteTarget.row.tahun ? ` tahun ${deleteTarget.row.tahun}` : ''
+                          }.`
+                        : `Anda memilih untuk menghapus SELURUH data pada dataset ${selectedDatasetLabel} (Kategori ${selectedCategory}).`}
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p className="font-bold">
+                      Langkah 2: Peringatan Penghapusan Permanen
+                    </p>
+                    <p className="leading-relaxed">
+                      Tindakan ini akan menghapus data langsung dari database dan memengaruhi hasil Analisis, Insight, serta Rekomendasi. Data yang sudah dihapus tidak dapat dikembalikan.
+                    </p>
+                  </>
+                )}
+              </div>
+            </div>
+
+            {deleteStep === 2 && (
+              <label className="flex items-start gap-2.5 p-3 rounded-lg border border-gray-200 bg-gray-50 cursor-pointer text-xs text-gray-800 select-none">
+                <input
+                  type="checkbox"
+                  checked={deleteConfirmChecked}
+                  onChange={(e) => setDeleteConfirmChecked(e.target.checked)}
+                  className="mt-0.5 rounded border-gray-300 text-rose-600 focus:ring-rose-500"
+                />
+                <span>
+                  Saya yakin dan memahami bahwa penghapusan data{' '}
+                  <strong>
+                    {deleteTarget.mode === 'row'
+                      ? `${selectedDatasetLabel} (ID #${deleteTarget.row.id})`
+                      : `${selectedDatasetLabel} (${selectedCategory})`}
+                  </strong>{' '}
+                  bersifat permanen.
+                </span>
+              </label>
+            )}
+
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={closeDeleteDialog}
+                disabled={deleteMutation.isPending}
+              >
+                Batal
+              </Button>
+              {deleteStep === 1 ? (
+                <Button
+                  variant="danger"
+                  size="sm"
+                  onClick={() => setDeleteStep(2)}
+                >
+                  Lanjutkan ke Verifikasi (1/2)
+                </Button>
+              ) : (
+                <Button
+                  variant="danger"
+                  size="sm"
+                  onClick={executeFinalDelete}
+                  disabled={!deleteConfirmChecked || deleteMutation.isPending}
+                  loading={deleteMutation.isPending}
+                >
+                  Hapus Permanen (2/2)
+                </Button>
+              )}
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   )
 }

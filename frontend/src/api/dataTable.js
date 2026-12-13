@@ -19,4 +19,9 @@ export const dataTableApi = {
 
     return res.data
   },
+
+  deleteData: async (payload = {}) => {
+    const res = await apiClient.post('/data/delete/', payload, { timeout: 60000 })
+    return res.data
+  },
 }

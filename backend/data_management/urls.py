@@ -11,6 +11,7 @@ from .data_table_views import (
     DataTableDatasetAPIView,
     DataTableAPIView,
     DataTableExportAPIView,
+    DataTableDeleteAPIView,
 )
 from .dataset_views import (
     DatasetDeleteAPIView,
@@ -109,5 +110,10 @@ urlpatterns = [
         "data/export/",
         DataTableExportAPIView.as_view(),
         name="data-export",
+    ),
+    path(
+        "data/delete/",
+        DataTableDeleteAPIView.as_view(),
+        name="data-delete",
     ),
 ]

@@ -91,13 +91,14 @@ export function DashboardPage() {
     selectedMapIndicators.length === ALL_MAP_INDICATOR_KEYS.length
 
   const handleToggleAllMapIndicators = () => {
-    setSelectedMapIndicators(ALL_MAP_INDICATOR_KEYS)
+    setSelectedMapIndicators((prev) =>
+      prev.length === ALL_MAP_INDICATOR_KEYS.length ? [] : ALL_MAP_INDICATOR_KEYS
+    )
   }
 
   const handleToggleMapIndicator = (key) => {
     setSelectedMapIndicators((prev) => {
       if (prev.includes(key)) {
-        if (prev.length === 1) return prev
         return prev.filter((k) => k !== key)
       }
       return ALL_MAP_INDICATOR_KEYS.filter((k) => k === key || prev.includes(k))

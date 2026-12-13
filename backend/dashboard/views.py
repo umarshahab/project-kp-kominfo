@@ -483,9 +483,9 @@ def dashboard_correlation(request):
         df_ind = fetch_situah_indikator(tahun=2025)
         if df_ind is not None and len(df_ind) == 36:
             overview = build_situah_analysis_overview_payload(tahun=2025, df_ind=df_ind)
-            q2 = next((q for q in overview.get("dua_belas_pertanyaan", []) if q.get("id") == "P2"), None)
-            if q2 and q2.get("tabel"):
-                top_rows = q2["tabel"][:5]
+            q1 = next((q for q in overview.get("dua_belas_pertanyaan", []) if q.get("id") == "P1"), None)
+            if q1 and q1.get("tabel"):
+                top_rows = q1["tabel"][:5]
                 matrix = [
                     {
                         "variable": f"{r['indikator']} ({r['sektor']})",
