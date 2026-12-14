@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react'
+import React, { useState, useEffect, useMemo } from 'react'
 import {
   useQuery,
   useMutation,
@@ -32,6 +32,7 @@ export function RecommendationsPage() {
   const [selectedPriority, setSelectedPriority] = useState('Semua')
   const [selectedCategory, setSelectedCategory] = useState('Semua Kategori')
   const [selectedStatus, setSelectedStatus] = useState('Semua Status')
+  const [selectedYear, setSelectedYear] = useState('Semua Tahun')
   const [isRefreshing, setIsRefreshing] = useState(false)
 
   // Modal states
@@ -54,6 +55,7 @@ export function RecommendationsPage() {
       selectedPriority,
       selectedCategory,
       selectedStatus,
+      selectedYear,
     ],
 
     queryFn: () => {
@@ -71,6 +73,10 @@ export function RecommendationsPage() {
 
       if (selectedStatus !== 'Semua Status') {
         params.status = selectedStatus
+      }
+
+      if (selectedYear !== 'Semua Tahun') {
+        params.tahun = selectedYear
       }
 
       return recommendationsApi.getAll(params)
@@ -119,6 +125,19 @@ export function RecommendationsPage() {
 
   // Data from API
   const results = data?.results || []
+  const availableYears = useMemo(() => data?.available_years || [], [data?.available_years])
+  const yearCounts = data?.year_counts || {}
+  const totalAllCount = data?.total_all ?? data?.summary?.total ?? 0
+
+  useEffect(() => {
+    if (
+      selectedYear !== 'Semua Tahun' &&
+      availableYears.length > 0 &&
+      !availableYears.map(String).includes(selectedYear)
+    ) {
+      setSelectedYear('Semua Tahun')
+    }
+  }, [selectedYear, availableYears])
 
   const summary = data?.summary || {
     total: 0,
@@ -133,7 +152,9 @@ export function RecommendationsPage() {
 
   // Generate recommendations
   const handleGenerate = () => {
-    generateMutation.mutate()
+    generateMutation.mutate(
+      selectedYear !== 'Semua Tahun' ? { tahun: Number(selectedYear) } : {}
+    )
   }
 
   // Refresh recommendations
@@ -302,6 +323,7 @@ export function RecommendationsPage() {
     setSelectedPriority('Semua')
     setSelectedCategory('Semua Kategori')
     setSelectedStatus('Semua Status')
+    setSelectedYear('Semua Tahun')
   }
 
   return (
@@ -377,6 +399,11 @@ export function RecommendationsPage() {
         onCategoryChange={setSelectedCategory}
         selectedStatus={selectedStatus}
         onStatusChange={setSelectedStatus}
+        selectedYear={selectedYear}
+        onYearChange={setSelectedYear}
+        availableYears={availableYears}
+        yearCounts={yearCounts}
+        totalAllCount={totalAllCount}
         onReset={handleResetFilters}
       />
 

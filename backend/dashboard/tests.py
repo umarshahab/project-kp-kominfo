@@ -3,7 +3,7 @@ from unittest.mock import patch
 
 import pandas as pd
 from django.core.cache import cache
-from django.test import SimpleTestCase
+from django.test import SimpleTestCase, TestCase
 from django.urls import resolve
 from rest_framework.test import APIRequestFactory, force_authenticate
 
@@ -496,3 +496,154 @@ class InsightAndPerformanceTests(SimpleTestCase):
         self.assertGreaterEqual(jumlah_kelurahan, 1)
         self.assertTrue(all(d["source_key"].startswith("SITUAH:") for d in daftar))
         self.assertTrue(all(d["sumber_analisis"] == "SITUAH_RULE_ENGINE_TOPSIS" for d in daftar))
+
+
+class MultiYearRecommendationSyncTests(TestCase):
+
+    def setUp(self):
+        cache.clear()
+        self.factory = APIRequestFactory()
+        self.user = SimpleNamespace(is_authenticated=True, is_active=True)
+
+    def tearDown(self):
+        cache.clear()
+
+    def test_multi_year_recommendations_accumulate_filter_and_prune_deleted_year(self):
+        from dashboard.models import Recommendation
+        from dashboard.recommendation_views import (
+            _prune_unready_recommendation_years,
+            recommendation_list_create,
+            simpan_rekomendasi,
+        )
+
+        rec_2026_keys = [
+            f"SITUAH:2026-TEST-{i}" for i in range(1, 4)
+        ]
+        rec_2027_keys = [
+            f"SITUAH:2027-TEST-{i}" for i in range(1, 4)
+        ]
+        Recommendation.objects.filter(
+            source_key__in=[*rec_2026_keys, *rec_2027_keys]
+        ).delete()
+
+        try:
+            simpan_rekomendasi(
+                [
+                    {
+                        "source_key": k,
+                        "judul": f"Program 2026 #{idx}",
+                        "deskripsi": "Uji multi-tahun 2026",
+                        "prioritas": "Tinggi",
+                        "kategori": "Pendidikan",
+                        "sektor": "Pendidikan",
+                        "lokasi": "Bumi Ayu",
+                        "target_waktu": "Tahun 2026 (Simulasi)",
+                    }
+                    for idx, k in enumerate(rec_2026_keys, start=1)
+                ],
+                prune_stale=True,
+                tahun=2026,
+            )
+
+            # Simpan tahun 2027 dengan prune_stale=True tidak boleh menghapus data tahun 2026
+            simpan_rekomendasi(
+                [
+                    {
+                        "source_key": k,
+                        "judul": f"Program 2027 #{idx}",
+                        "deskripsi": "Uji multi-tahun 2027",
+                        "prioritas": "Sedang",
+                        "kategori": "Sosial",
+                        "sektor": "Sosial",
+                        "lokasi": "Bumi Ayu",
+                        "target_waktu": "Tahun 2027 (Simulasi)",
+                    }
+                    for idx, k in enumerate(rec_2027_keys, start=1)
+                ],
+                prune_stale=True,
+                tahun=2027,
+            )
+
+            self.assertEqual(
+                Recommendation.objects.filter(source_key__in=rec_2026_keys).count(),
+                3,
+            )
+            self.assertEqual(
+                Recommendation.objects.filter(source_key__in=rec_2027_keys).count(),
+                3,
+            )
+
+            cache.clear()
+            req_all = self.factory.get("/api/recommendations/?q=Program 202")
+            force_authenticate(req_all, user=self.user)
+            resp_all = recommendation_list_create(req_all)
+            self.assertEqual(resp_all.status_code, 200)
+            self.assertEqual(resp_all.data["summary"]["total"], 6)
+            self.assertIn(2027, resp_all.data["available_years"])
+            self.assertIn(2026, resp_all.data["available_years"])
+
+            req_2027 = self.factory.get("/api/recommendations/?q=Program 202&tahun=2027")
+            force_authenticate(req_2027, user=self.user)
+            resp_2027 = recommendation_list_create(req_2027)
+            self.assertEqual(resp_2027.status_code, 200)
+            self.assertEqual(resp_2027.data["summary"]["total"], 3)
+
+            # Jika 2027 tidak lagi tersedia, hanya rekomendasi 2027 yang dipangkas sementara 2026 tetap ada
+            with patch(
+                "dashboard.recommendation_views.get_available_analysis_years",
+                return_value=[2026],
+            ):
+                deleted = _prune_unready_recommendation_years()
+            self.assertGreaterEqual(deleted, 3)
+            self.assertEqual(
+                Recommendation.objects.filter(source_key__in=rec_2027_keys).count(),
+                0,
+            )
+            self.assertEqual(
+                Recommendation.objects.filter(source_key__in=rec_2026_keys).count(),
+                3,
+            )
+        finally:
+            Recommendation.objects.filter(
+                source_key__in=[*rec_2026_keys, *rec_2027_keys]
+            ).delete()
+
+    def test_recommendation_generate_syncs_all_ready_database_years(self):
+        from dashboard.recommendation_views import recommendation_generate
+
+        req = self.factory.post("/api/recommendations/generate/", {}, format="json")
+        force_authenticate(req, user=self.user)
+
+        def fake_gen(tahun=None, skenario_bobot="BOBOT_SETARA"):
+            counts = {2023: 133, 2024: 112, 2025: 120, 2026: 109, 2027: 109}
+            jml = counts.get(tahun, 0)
+            return {
+                "success": True,
+                "jumlah_temuan_outlier": 36,
+                "jumlah_rekomendasi": jml,
+                "jumlah_rekomendasi_pendidikan": 1,
+                "jumlah_rekomendasi_kesehatan": 1,
+                "jumlah_rekomendasi_kemiskinan": 1,
+                "jumlah_rekomendasi_sosial": 1,
+                "dibuat": jml,
+                "diperbarui": 0,
+                "kesalahan": [],
+            }
+
+        with (
+            patch(
+                "dashboard.recommendation_views.get_available_analysis_years",
+                return_value=[2023, 2024, 2025, 2026, 2027],
+            ),
+            patch(
+                "dashboard.recommendation_views.jalankan_generator_rekomendasi",
+                side_effect=fake_gen,
+            ) as mock_gen,
+            patch("dashboard.recommendation_views.record_activity"),
+        ):
+            resp = recommendation_generate(req)
+
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.data["tahun_diproses"], [2023, 2024, 2025, 2026, 2027])
+        self.assertEqual(resp.data["jumlah_rekomendasi"], 583)
+        self.assertEqual([c.kwargs["tahun"] for c in mock_gen.call_args_list], [2023, 2024, 2025, 2026, 2027])

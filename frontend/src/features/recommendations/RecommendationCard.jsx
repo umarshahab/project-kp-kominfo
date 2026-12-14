@@ -70,10 +70,15 @@ export function RecommendationCard({
         <div className="space-y-3">
           {/* Header Badges */}
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="text-2xs font-semibold text-blue-700 bg-blue-50/80 border border-blue-100 px-2.5 py-0.5 rounded-full">
                 {item.kategori || item.sektor || 'Sektoral'}
               </span>
+              {item.tahun && (
+                <span className="text-2xs font-semibold text-slate-700 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-full">
+                  Tahun {item.tahun}
+                </span>
+              )}
               <Badge variant={getPriorityVariant(item.prioritas)} size="xs">
                 Prioritas {item.prioritas}
               </Badge>

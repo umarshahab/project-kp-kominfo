@@ -58,15 +58,37 @@ const handleGetRecommendations = async ({ request }) => {
   const prioritas = url.searchParams.get('prioritas') || 'Semua'
   const status = url.searchParams.get('status') || 'Semua Status'
   const kategori = url.searchParams.get('kategori') || 'Semua Kategori'
+  const tahunParam = url.searchParams.get('tahun') || 'Semua Tahun'
 
-  let list = [...currentRecommendations]
+  const extractYear = (rec) => {
+    if (rec.tahun) return Number(rec.tahun)
+    const m = String(rec.targetWaktu || '').match(/\b(20\d{2})\b/)
+    return m ? Number(m[1]) : 2026
+  }
+
+  let list = currentRecommendations.map((r) => ({ ...r, tahun: extractYear(r) }))
+  const year_counts = {}
+  list.forEach((r) => {
+    const k = String(r.tahun)
+    year_counts[k] = (year_counts[k] || 0) + 1
+  })
+  const available_years = Object.keys(year_counts)
+    .map(Number)
+    .sort((a, b) => b - a)
+
+  if (tahunParam !== 'Semua Tahun' && tahunParam !== 'Semua') {
+    const yrInt = Number(tahunParam)
+    if (!Number.isNaN(yrInt)) {
+      list = list.filter((r) => r.tahun === yrInt)
+    }
+  }
 
   const summary = {
-    total: currentRecommendations.length,
-    tinggi: currentRecommendations.filter((r) => r.prioritas === 'Tinggi').length,
-    sedang: currentRecommendations.filter((r) => r.prioritas === 'Sedang').length,
-    rendah: currentRecommendations.filter((r) => r.prioritas === 'Rendah').length,
-    diterapkan: currentRecommendations.filter((r) => r.status === 'diterapkan').length,
+    total: list.length,
+    tinggi: list.filter((r) => r.prioritas === 'Tinggi').length,
+    sedang: list.filter((r) => r.prioritas === 'Sedang').length,
+    rendah: list.filter((r) => r.prioritas === 'Rendah').length,
+    diterapkan: list.filter((r) => r.status === 'diterapkan').length,
   }
 
   if (q) {
@@ -99,6 +121,9 @@ const handleGetRecommendations = async ({ request }) => {
     summary,
     counts: summary,
     count: list.length,
+    available_years,
+    year_counts,
+    total_all: currentRecommendations.length,
     results: list,
   })
 }

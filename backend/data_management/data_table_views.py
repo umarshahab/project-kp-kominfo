@@ -29,8 +29,11 @@ def _resync_recommendations_after_delete():
         latest_ready = get_latest_analysis_year()
         if latest_ready is None:
             Recommendation.objects.filter(source_key__startswith="SITUAH:").delete()
+            from dashboard.recommendation_views import _invalidate_recommendation_cache
+
+            _invalidate_recommendation_cache()
             return {"success": True, "pruned_all": True}
-        return jalankan_generator_rekomendasi()
+        return jalankan_generator_rekomendasi(tahun=latest_ready)
     except Exception:
         logger.warning("Gagal menyelaraskan rekomendasi pasca-hapus data.", exc_info=True)
         return {"success": False}

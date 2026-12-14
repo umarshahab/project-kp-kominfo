@@ -1,10 +1,23 @@
 
+import re
+
 from rest_framework import serializers
 
 from .models import Recommendation
 
 
 class RecommendationSerializer(serializers.ModelSerializer):
+    tahun = serializers.SerializerMethodField()
+
+    def get_tahun(self, obj):
+        sk = getattr(obj, "source_key", None) or ""
+        if str(sk).startswith("SITUAH:"):
+            head = str(sk)[len("SITUAH:"):].split("-", 1)[0].strip()
+            if head.isdigit() and len(head) == 4:
+                return int(head)
+        tw = getattr(obj, "target_waktu", None) or ""
+        m = re.search(r"\b(20\d{2})\b", str(tw))
+        return int(m.group(1)) if m else None
     targetWaktu = serializers.CharField(
         source="target_waktu",
         required=False,
@@ -56,6 +69,7 @@ class RecommendationSerializer(serializers.ModelSerializer):
             "catatanAksi",
             "sumberAnalisis",
             "detailSekolah",
+            "tahun",
             "tanggal_diterapkan",
             "createdAt",
             "updatedAt",

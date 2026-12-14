@@ -11,8 +11,9 @@ export const recommendationsApi = {
     return res.data
   },
 
-  generate: async () => {
-    const res = await apiClient.post('/recommendations/generate/', {})
+  generate: async (payload = {}) => {
+    const body = payload && payload.tahun ? { tahun: payload.tahun } : {}
+    const res = await apiClient.post('/recommendations/generate/', body)
     return res.data
   },
 

@@ -16,7 +16,10 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from dashboard.audit import record_activity
-from dashboard.recommendation_views import jalankan_generator_rekomendasi
+from dashboard.recommendation_views import (
+    jalankan_generator_rekomendasi,
+    sync_all_ready_recommendations,
+)
 from prediction.data_adapter import (
     get_data_kesiapan_situah,
     get_dataset_completeness_summary,
@@ -1041,7 +1044,11 @@ def _sync_downstream_pipeline(tahun=None, run_models=False):
         }
 
     try:
-        res = jalankan_generator_rekomendasi()
+        res = (
+            sync_all_ready_recommendations()
+            if tahun is None
+            else jalankan_generator_rekomendasi(tahun=tahun)
+        )
         res["readiness"] = readiness
         return res
     except Exception:
